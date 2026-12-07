@@ -1,0 +1,19 @@
+vars:pre-request {
+  baseUrl: http://localhost:8080
+  opcionElegida: ultima
+}
+
+docs {
+  # CU026 - Completar Cuestionario
+
+  Cada carpeta es una ronda de la guía de pruebas. Se corren **en orden** (de arriba hacia abajo),
+  o con click derecho en la carpeta > **Run** para correrla entera.
+
+  - `baseUrl`: backend (Docker o IntelliJ), por defecto http://localhost:8080
+  - `opcionElegida`: `ultima` o `primera`, la opción que se marca en cada pregunta al responder
+
+  Para ver cómo cambia la base, abrí http://localhost:8080/h2-console
+  (JDBC URL `jdbc:h2:mem:capitalhumanodb`, usuario `sa`, sin contraseña) y usá `consultas-h2.sql`.
+
+  Para volver a los datos iniciales: `docker compose restart backend` (la base se recarga desde data.sql).
+}

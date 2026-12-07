@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "CU026 - Completar Cuestionario",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

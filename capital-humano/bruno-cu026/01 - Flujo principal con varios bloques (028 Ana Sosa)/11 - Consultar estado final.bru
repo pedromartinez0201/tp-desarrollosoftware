@@ -1,0 +1,24 @@
+meta {
+  name: 11 - Consultar estado final
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/cuestionario/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 10
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("estado COMPLETO", function () {
+    expect(res.getBody().estado).to.equal("COMPLETO");
+  });
+}

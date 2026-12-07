@@ -1,0 +1,27 @@
+meta {
+  name: 01 - Clave correcta
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/cuestionario/:id/validar-clave
+  body: json
+  auth: none
+}
+
+params:path {
+  id: 1
+}
+
+body:json {
+  {
+    "clave": "A1S2D3F4"
+  }
+}
+
+tests {
+  test("status 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

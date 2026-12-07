@@ -1,0 +1,41 @@
+meta {
+  name: 04 - Retomar de nuevo (mismo bloque)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/cuestionario/:id/iniciar
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 2
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    const b = res.getBody();
+    bru.setVar("bloqueAnteriorId", bru.getVar("bloqueId"));
+    bru.setVar("bloqueId", b.bloqueId);
+    // Elige una opción por pregunta: "ultima" o "primera" (se cambia en Collection > Vars)
+    const cual = bru.getVar("opcionElegida") || bru.getCollectionVar?.("opcionElegida") || "ultima";
+    const respuestas = b.preguntas.map(function (p) {
+      const op = cual === "primera" ? p.opciones[0] : p.opciones[p.opciones.length - 1];
+      return { preguntaId: p.preguntaId, itemOpcionId: op.id };
+    });
+    bru.setVar("respuestas", JSON.stringify(respuestas));
+    bru.setVar("respuestasIncompletas", JSON.stringify(respuestas.slice(0, 1)));
+    console.log("Bloque " + b.numero + " de " + b.cantidadBloques + " (bloqueId " + b.bloqueId + ")", respuestas);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("mismo bloque que antes", function () {
+    expect(res.getBody().bloqueId).to.equal(Number(bru.getVar("bloqueAnteriorId")));
+  });
+}

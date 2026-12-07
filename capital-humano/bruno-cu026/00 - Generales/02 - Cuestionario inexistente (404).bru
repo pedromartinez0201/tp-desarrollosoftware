@@ -1,0 +1,21 @@
+meta {
+  name: 02 - Cuestionario inexistente (404)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/cuestionario/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 999
+}
+
+tests {
+  test("status 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

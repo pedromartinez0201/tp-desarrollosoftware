@@ -1,0 +1,39 @@
+meta {
+  name: 07 - Responder bloque 1 (paso 7)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/cuestionario/:id/bloques/:bloqueId
+  body: json
+  auth: none
+}
+
+params:path {
+  id: 10
+  bloqueId: {{bloqueId}}
+}
+
+body:json {
+  {
+    "respuestas": [
+      { "preguntaId": 1, "itemOpcionId": 5 }
+    ]
+  }
+}
+
+script:pre-request {
+  // Usa las respuestas armadas por el último "Iniciar"
+  req.setBody({ respuestas: JSON.parse(bru.getVar("respuestas") || "[]") });
+}
+
+tests {
+  test("status 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  En H2: SQL C (bloque 1 completado = TRUE) y SQL D (2 respuestas).
+}

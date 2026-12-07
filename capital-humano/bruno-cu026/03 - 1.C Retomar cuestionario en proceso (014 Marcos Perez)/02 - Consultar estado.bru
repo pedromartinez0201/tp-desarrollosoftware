@@ -1,0 +1,24 @@
+meta {
+  name: 02 - Consultar estado
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/cuestionario/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 2
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("estado EN_PROCESO", function () {
+    expect(res.getBody().estado).to.equal("EN_PROCESO");
+  });
+}

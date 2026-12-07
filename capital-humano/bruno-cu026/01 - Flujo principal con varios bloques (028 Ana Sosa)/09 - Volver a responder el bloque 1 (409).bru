@@ -1,0 +1,39 @@
+meta {
+  name: 09 - Volver a responder el bloque 1 (409)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/cuestionario/:id/bloques/:bloqueId
+  body: json
+  auth: none
+}
+
+params:path {
+  id: 10
+  bloqueId: {{bloqueAnteriorId}}
+}
+
+body:json {
+  {
+    "respuestas": [
+      { "preguntaId": 1, "itemOpcionId": 5 }
+    ]
+  }
+}
+
+script:pre-request {
+  // Usa las respuestas armadas por el último "Iniciar"
+  req.setBody({ respuestas: JSON.parse(bru.getVar("respuestas") || "[]") });
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
+
+docs {
+  Un bloque ya respondido no se puede modificar.
+}

@@ -1,0 +1,39 @@
+meta {
+  name: 06 - Responder bloque incompleto (6.A)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/cuestionario/:id/bloques/:bloqueId
+  body: json
+  auth: none
+}
+
+params:path {
+  id: 10
+  bloqueId: {{bloqueId}}
+}
+
+body:json {
+  {
+    "respuestas": [
+      { "preguntaId": 1, "itemOpcionId": 5 }
+    ]
+  }
+}
+
+script:pre-request {
+  // Manda solo la primera pregunta del bloque: tiene que fallar (6.A)
+  req.setBody({ respuestas: JSON.parse(bru.getVar("respuestasIncompletas") || "[]") });
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+docs {
+  No se guarda nada: SQL D sigue vacío.
+}

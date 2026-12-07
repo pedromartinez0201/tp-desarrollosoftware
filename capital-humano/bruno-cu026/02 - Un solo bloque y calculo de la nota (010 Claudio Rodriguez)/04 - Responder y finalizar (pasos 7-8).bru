@@ -1,0 +1,35 @@
+meta {
+  name: 04 - Responder y finalizar (pasos 7-8)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/cuestionario/:id/bloques/:bloqueId
+  body: json
+  auth: none
+}
+
+params:path {
+  id: 1
+  bloqueId: {{bloqueId}}
+}
+
+body:json {
+  {
+    "respuestas": [
+      { "preguntaId": 1, "itemOpcionId": 5 }
+    ]
+  }
+}
+
+script:pre-request {
+  // Usa las respuestas armadas por el último "Iniciar"
+  req.setBody({ respuestas: JSON.parse(bru.getVar("respuestas") || "[]") });
+}
+
+tests {
+  test("status 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

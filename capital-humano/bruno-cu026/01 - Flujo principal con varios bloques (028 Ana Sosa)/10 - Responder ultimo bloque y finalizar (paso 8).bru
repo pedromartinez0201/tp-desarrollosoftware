@@ -1,0 +1,39 @@
+meta {
+  name: 10 - Responder ultimo bloque y finalizar (paso 8)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/cuestionario/:id/bloques/:bloqueId
+  body: json
+  auth: none
+}
+
+params:path {
+  id: 10
+  bloqueId: {{bloqueId}}
+}
+
+body:json {
+  {
+    "respuestas": [
+      { "preguntaId": 1, "itemOpcionId": 5 }
+    ]
+  }
+}
+
+script:pre-request {
+  // Usa las respuestas armadas por el último "Iniciar"
+  req.setBody({ respuestas: JSON.parse(bru.getVar("respuestas") || "[]") });
+}
+
+tests {
+  test("status 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+docs {
+  En H2: SQL A (COMPLETO con fecha_fin), D (4 respuestas), E y F (resultados por competencia).
+}

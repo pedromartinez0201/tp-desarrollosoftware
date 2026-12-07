@@ -1,0 +1,21 @@
+meta {
+  name: 01 - Listar cuestionarios del candidato
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/cuestionario
+  body: none
+  auth: none
+}
+
+params:query {
+  numeroCandidato: 028
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

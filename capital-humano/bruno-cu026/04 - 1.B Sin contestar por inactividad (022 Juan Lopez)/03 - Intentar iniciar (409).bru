@@ -1,0 +1,21 @@
+meta {
+  name: 03 - Intentar iniciar (409)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/cuestionario/:id/iniciar
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 7
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
