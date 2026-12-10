@@ -1,0 +1,128 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU 029 - Dar de alta Opción de Respuesta
+' Se invoca desde CU 024 - Gestionar Opciones de Respuestas (botón "Nuevo").
+' Validaciones:
+'  - 2.A: todos los datos obligatorios se informan juntos sin tapar campos ni botones.
+'  - 2.B: el nombre no debe existir previamente (OpcionRespuestaRepository).
+'  - 2.C: el orden de visualización de los ítems debe ser consecutivo comenzando en 1.
+'  - 2.D: la descripción de los ítems no puede repetirse dentro de la misma opción.
+
+title CU 029 - Dar de alta Opción de Respuesta
+
+actor "Consultor" as Consultor
+boundary "AltaOpcionRespuesta" as UI
+control "OpcionRespuestaController" as Ctrl
+control "OpcionRespuestaService" as Svc
+entity "OpcionRespuestaRepository" as Repo
+entity "o : OpcionRespuesta" as Opcion
+entity "item : ItemOpcion" as Item
+
+Consultor -> UI : Presiona "Nuevo" desde Gestionar Opciones de Respuestas (CU 024)
+activate UI
+
+note over Consultor, UI
+  En cualquier momento el Consultor puede:
+  - Presionar "Cancelar" para salir sin guardar
+  - Usar <Shift><Tab> para retroceder campo y <Enter> para confirmar
+  - Todos los literales se convierten automáticamente a MAYÚSCULAS
+end note
+
+loop Mientras el Consultor elija "SÍ" en "¿Desea cargar otra?" (Flujo 5.A)
+
+    UI --> Consultor : Presenta pantalla "Alta de Opción de Respuesta"\n(Nombre, Descripción, Lista de Opciones [Orden, Descripción],\nbotones "Aceptar" y "Cancelar") (Paso 1)
+
+    loop Hasta registrar la opción sin errores
+
+        break Presiona "Cancelar"
+            Consultor -> UI : Presiona "Cancelar"
+            UI --> Consultor : Cierra pantalla sin guardar y retorna a CU 024
+        end
+
+        group Presiona "Aceptar" (Paso 2)
+            Consultor -> UI : Ingresa Nombre, Descripción y Lista de Opciones\ny presiona "Aceptar"
+            UI -> UI : convertirAMayusculas()
+            UI -> UI : omisiones = validarOmisionesLocales()
+
+            alt Faltan datos obligatorios en formulario (Flujo 2.A)
+                UI --> Consultor : Muestra TODAS las omisiones sin tapar campos ni botones\ny retorna al Paso 2 (Flujo 2.A.1)
+            else Datos completos en formulario
+                UI -> Ctrl : POST /api/opciones-respuesta (crearOpcionRespuestaDTO)
+                activate Ctrl
+                Ctrl -> Svc : crearOpcionRespuesta(requestDTO)
+                activate Svc
+
+                Svc -> Svc : validarCamposObligatorios(requestDTO)
+
+                alt Faltan datos obligatorios en request (Flujo 2.A)
+                    Svc --> Ctrl : SolicitudInvalidaException(omisiones)
+                    Ctrl --> UI : 400 Bad Request (omisiones)
+                    UI --> Consultor : Muestra TODAS las omisiones\ny retorna al Paso 2 (Flujo 2.A.1)
+                else Campos obligatorios válidos
+                    Svc -> Svc : normalizarMayusculas(nombre, descripcion)
+                    Svc -> Repo : existsByNombreIgnoreCase(nombreNorm)
+                    activate Repo
+                    Repo --> Svc : boolean
+                    deactivate Repo
+
+                    alt Nombre ya existente (Flujo 2.B)
+                        Svc --> Ctrl : ConflictoException("Ya existe una opción con ese nombre")
+                        Ctrl --> UI : 409 Conflict
+                        UI --> Consultor : Avisa que el nombre ya existe\ny retorna al Paso 2 (Flujo 2.B.1)
+                    else Nombre disponible
+                        Svc -> Svc : validarOrdenConsecutivo(items)
+
+                        alt Orden no consecutivo desde 1 (Flujo 2.C)
+                            Svc --> Ctrl : SolicitudInvalidaException("El orden debe ser consecutivo")
+                            Ctrl --> UI : 400 Bad Request
+                            UI --> Consultor : Avisa que el orden no es consecutivo\ny retorna al Paso 2 (Flujo 2.C.1)
+                        else Orden consecutivo válido (1..N)
+                            Svc -> Svc : validarDescripcionesUnicas(items)
+
+                            alt Descripción repetida en la lista (Flujo 2.D)
+                                Svc --> Ctrl : SolicitudInvalidaException("Descripción repetida")
+                                Ctrl --> UI : 400 Bad Request
+                                UI --> Consultor : Avisa que hay descripciones repetidas\ny retorna al Paso 2 (Flujo 2.D.1)
+                            else Validaciones superadas (Paso 3)
+                                create Opcion
+                                Svc -> Opcion : <<create>> (nombreNorm, descNorm)
+
+                                loop Para cada ítem ordenado ascendentemente
+                                    create Item
+                                    Svc -> Item : <<create>> (orden, descItemNorm)
+                                    Svc -> Opcion : agregarItem(item)
+                                end
+
+                                Svc -> Repo : save(o)
+                                activate Repo
+                                Repo --> Svc : OpcionRespuesta
+                                deactivate Repo
+
+                                Svc --> Ctrl : OpcionRespuestaDTO
+                                Ctrl --> UI : 201 Created (OpcionRespuestaDTO)
+                            end
+                        end
+                    end
+                end
+
+                deactivate Svc
+                deactivate Ctrl
+            end
+        end
+    end
+
+    UI --> Consultor : Muestra "La opción <Nombre> se ha creado correctamente.\n¿Desea cargar otra?" con botones "SÍ" y "NO" (Pasos 3 y 4)
+
+    alt Elige "NO" (Paso 5)
+        Consultor -> UI : Presiona "NO"
+        UI --> Consultor : Finaliza CU 029 y retorna a CU 024 (Paso 6)
+    else Elige "SÍ" (Flujo 5.A)
+        Consultor -> UI : Presiona "SÍ"
+        UI -> UI : reiniciarFormulario()
+    end
+end
+
+deactivate UI
+@enduml
