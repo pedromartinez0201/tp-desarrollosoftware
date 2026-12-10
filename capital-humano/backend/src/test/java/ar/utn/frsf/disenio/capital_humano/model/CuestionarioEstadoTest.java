@@ -1,4 +1,4 @@
-package ar.utn.frsf.disenio.capital_humano;
+package ar.utn.frsf.disenio.capital_humano.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,8 +7,6 @@ import ar.utn.frsf.disenio.capital_humano.exception.TransicionInvalidaException;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import ar.utn.frsf.disenio.capital_humano.model.Cuestionario;
-import ar.utn.frsf.disenio.capital_humano.model.EstadoCuestionario;
 
 class CuestionarioEstadoTest {
 
