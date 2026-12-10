@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import java.util.Optional;
 
 @Repository
 public interface CuestionarioRepository extends JpaRepository<Cuestionario, Long> {
@@ -34,4 +35,6 @@ public interface CuestionarioRepository extends JpaRepository<Cuestionario, Long
           AND cand.eliminado = false
         """)
     List<Cuestionario> buscarPorNumeroCandidato(@Param("numeroCandidato") String numeroCandidato);
+
+    Optional<Cuestionario> findByClaveIngresoAndCandidatoId(String claveIngreso, Long candidatoId);
 }

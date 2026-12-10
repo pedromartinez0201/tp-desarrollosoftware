@@ -1,0 +1,78 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU013 - Dar de alta Competencia
+' Se invoca desde CU012 - Gestionar Competencias (boton "Nuevo").
+' Validaciones:
+'  - 2.A: todos los datos obligatorios (codigo, nombre, descripcion) se informan juntos.
+'  - 2.B: el codigo y/o nombre no deben existir previamente (CompetenciaDAO).
+
+actor "Consultor" as consultor
+participant "UI_AltaCompetencia" as uiAlta
+participant "GestorCompetencia" as gestorComp
+participant "CompetenciaDAO" as daoComp
+
+consultor -> uiAlta : Presiona "Nuevo" desde Gestionar Competencias
+activate uiAlta
+
+loop Mientras el consultor elija "SI" en "¿Desea cargar otra?"
+
+    uiAlta --> consultor : Presenta pantalla de alta: Código, Nombre, Descripción,\nbotones "Aceptar" y "Cancelar" (Paso 1)
+
+    loop Hasta registrar la competencia sin errores
+
+        break Presiona "Cancelar"
+            consultor -> uiAlta : Presiona "Cancelar"
+            uiAlta --> consultor : Cierra la pantalla y retorna a Gestionar Competencias\ny finaliza el CU
+        end
+
+        group Presiona "Aceptar" (Paso 2)
+            consultor -> uiAlta : Ingresa Código, Nombre, Descripción y presiona "Aceptar"
+            uiAlta -> uiAlta : convertirAMayusculas()
+            uiAlta -> gestorComp : darAlta(competenciaDTO)
+            activate gestorComp
+
+            gestorComp -> gestorComp : omisiones = validarObligatorios(competenciaDTO)
+
+            alt Faltan datos obligatorios (Flujo 2.A)
+                gestorComp --> uiAlta : SolicitudInvalidaException(omisiones)
+                uiAlta -> uiAlta : mostrarOmisiones()
+                uiAlta --> consultor : Muestra TODAS las omisiones sin tapar campos ni botones\ny retorna al paso 2
+            else Datos completos
+                gestorComp -> daoComp : existePorCodigoONombre(codigo, nombre)
+                activate daoComp
+                daoComp --> gestorComp : boolean
+                deactivate daoComp
+
+                alt Código y/o nombre ya existen (Flujo 2.B)
+                    gestorComp --> uiAlta : ConflictoException("Código y/o nombre existente")
+                    uiAlta --> consultor : Avisa que el código y/o nombre ya existen\ny retorna al paso 2
+                else Competencia nueva (Paso 3)
+                    create "c : Competencia" as comp
+                    gestorComp -> comp : <<create>> (codigo, nombre, descripcion, activa = true)
+                    gestorComp -> daoComp : guardar(c)
+                    activate daoComp
+                    daoComp --> gestorComp : Competencia
+                    deactivate daoComp
+                    gestorComp -> gestorComp : convertirACompetenciaDTO(c)
+                    gestorComp --> uiAlta : CompetenciaDTO
+                end
+            end
+            deactivate gestorComp
+        end
+    end
+
+    uiAlta --> consultor : Muestra "La competencia Nombre Competencia se ha creado\ncorrectamente ¿Desea cargar otra?" con botones "SI" y "NO" (Pasos 3 y 4)
+
+    alt Elige "NO" (Paso 5)
+        consultor -> uiAlta : Presiona "NO"
+        uiAlta --> consultor : Finaliza CU y retorna a Gestionar Competencias (Paso 6)
+    else Elige "SI" (Flujo 5.A)
+        consultor -> uiAlta : Presiona "SI"
+        uiAlta -> uiAlta : limpiarCampos()
+    end
+end
+
+deactivate uiAlta
+@enduml

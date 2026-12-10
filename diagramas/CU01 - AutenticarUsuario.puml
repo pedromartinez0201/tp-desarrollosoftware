@@ -1,0 +1,73 @@
+@startuml
+title CU 001 - Autenticar Usuario
+
+actor "Usuario No Autenticado" as Actor
+boundary "PantallaLogin" as UI
+control "AuthController" as Ctrl
+control "AuthService" as Svc
+participant "LdapAuthService" as Ldap
+entity "CandidatoRepository" as CandRepo
+entity "CuestionarioRepository" as QuestRepo
+control "PantallaPrincipal / CU026" as Main
+
+== Inicio y selección de tipo de acceso ==
+Actor -> UI : Desea trabajar en el sistema
+UI --> Actor : Muestra pantalla y selector de acceso\n("Ingresar como usuario consultor" / "Realizar cuestionario")
+
+note over Actor, UI
+  En cualquier momento el actor puede:
+  - Presionar "Salir"
+  - Cambiar entre "Usuario consultor" y "Realizar cuestionario"
+  - Usar <Shift><Tab> para retroceder campo
+  - Ver contraseñas/claves con (*)
+end note
+
+== Flujo Principal: Ingresar como usuario consultor ==
+Actor -> UI : Selecciona "Ingresar como usuario consultor"
+Actor -> UI : Ingresa usuario (máx. 15) y contraseña (máx. 20)
+note right of UI
+  Identificador de usuario siempre
+  normalizado a MAYÚSCULAS
+end note
+
+UI -> Ctrl : POST /api/auth/login-consultor\n(usuarioUpper, password)
+Ctrl -> Svc : autenticarConsultor(usuarioUpper, password)
+Svc -> Svc : validarLongitudYFormato(usuarioUpper, password)
+Svc -> Ldap : autenticar(usuarioUpper, password)
+
+alt Credenciales válidas en LDAP
+  Ldap --> Svc : Usuario autenticado + perfil/grupos
+  Svc --> Ctrl : AuthResponse(autenticado=true, perfil="CONSULTOR", permisos)
+  Ctrl --> UI : 200 OK
+  UI -> Main : Abre pantalla principal con opciones de Consultor
+  Main --> Actor : Muestra pantalla de trabajo (Consultor)
+else Usuario o contraseña inválidos (Flujo 5.A)
+  Ldap --> Svc : Credenciales inválidas
+  Svc --> Ctrl : 401 Unauthorized ("El usuario o la contraseña no son válidos")
+  Ctrl --> UI : Error 5.A
+  UI --> Actor : Muestra error, alerta sonora,\ncierra modal, blanquea campos y vuelve a ingreso
+end
+
+== Flujo Alternativo 3.A: Realizar cuestionario ==
+Actor -> UI : Selecciona "Realizar cuestionario"
+Actor -> UI : Ingresa tipoDoc, nroDoc y clave (*)
+
+UI -> Ctrl : POST /api/auth/acceso-cuestionario\n(tipoDoc, nroDoc, clave)
+Ctrl -> Svc : validarAccesoCuestionario(tipoDoc, nroDoc, clave)
+Svc -> CandRepo : findByTipoAndNumero(tipoDoc, nroDoc)
+CandRepo --> Svc : Candidato / Optional.empty()
+
+alt Candidato existe y tiene cuestionario activo/en proceso con clave válida
+  Svc -> QuestRepo : findActivoOrEnProcesoByCandidatoAndClave(candidatoId, clave)
+  QuestRepo --> Svc : Cuestionario valido
+  Svc --> Ctrl : AuthResponse(autenticado=true, perfil="CANDIDATO", cuestionarioId)
+  Ctrl --> UI : 200 OK
+  UI -> Main : Invoca CU026 - Completar Cuestionario
+  Main --> Actor : Presenta pantalla principal de cuestionario
+else No existe candidato, no hay cuestionario activo/en proceso o clave incorrecta (3.A.2)
+  Svc --> Ctrl : 401 Unauthorized\n("Los datos ingresados no son válidos o no existe un cuestionario para el Candidato")
+  Ctrl --> UI : Error 3.A.2.2
+  UI --> Actor : Muestra error, alerta sonora,\ncierra modal, blanquea campos y vuelve a 3.A
+end
+
+@enduml

@@ -1,0 +1,122 @@
+@startuml
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+
+' CU017 - Dar de alta Factor
+' Se invoca desde CU016 - Gestion de Factores (boton "Nuevo").
+' Precondicion: al menos una competencia creada en el sistema.
+' Validaciones:
+'  - 2.A: todos los datos obligatorios (codigo, nombre, descripcion, competencia, nro de orden) se informan juntos.
+'  - 2.B: el codigo y/o nombre no deben existir previamente (FactorDAO).
+'  - 2.C: el nro de orden no debe existir para la competencia seleccionada (FactorDAO).
+' Mecanismo de orden (Req. Especial): al elegir la competencia se muestran sus factores
+' con su nro de orden y se sugiere el siguiente numero libre.
+
+actor "Consultor" as consultor
+participant "UI_AltaFactor" as uiAlta
+participant "GestorCompetencia" as gestorComp
+participant "CompetenciaDAO" as daoComp
+participant "GestorFactor" as gestorFact
+participant "FactorDAO" as daoFact
+
+consultor -> uiAlta : Presiona "Nuevo" desde Gestión de Factores
+activate uiAlta
+
+' ---- Carga del combo de competencias ----
+uiAlta -> gestorComp : listarTodas()
+activate gestorComp
+gestorComp -> daoComp : listarTodos()
+activate daoComp
+daoComp --> gestorComp : List<Competencia>
+deactivate daoComp
+gestorComp --> uiAlta : List<CompetenciaDTO>
+deactivate gestorComp
+
+loop Mientras el consultor elija "SI" en "¿Desea cargar otro?"
+
+    uiAlta --> consultor : Presenta pantalla de alta: Código, Nombre, Descripción,\nCompetencia (selección), Nro de orden (selección),\nbotones "Aceptar" y "Cancelar" (Paso 1)
+
+    ' ---- Mecanismo para gestionar el orden del factor ----
+    consultor -> uiAlta : Selecciona una Competencia
+    uiAlta -> gestorFact : buscarPorCompetencia(competenciaId)
+    activate gestorFact
+    gestorFact -> daoFact : buscarPorCompetencia(competenciaId)
+    activate daoFact
+    daoFact --> gestorFact : List<Factor>
+    deactivate daoFact
+    gestorFact --> uiAlta : List<FactorDTO>
+    deactivate gestorFact
+    uiAlta -> uiAlta : cargarNrosDeOrden(factores)
+    uiAlta --> consultor : Muestra los factores existentes con su nro de orden\ny sugiere el siguiente nro libre
+
+    loop Hasta registrar el factor sin errores
+
+        break Presiona "Cancelar"
+            consultor -> uiAlta : Presiona "Cancelar"
+            uiAlta --> consultor : Cierra la pantalla y retorna a Gestión de Factores\ny finaliza el CU
+        end
+
+        group Presiona "Aceptar" (Paso 2)
+            consultor -> uiAlta : Ingresa los datos y presiona "Aceptar"
+            uiAlta -> uiAlta : convertirAMayusculas()
+            uiAlta -> gestorFact : darAlta(factorDTO)
+            activate gestorFact
+
+            gestorFact -> gestorFact : omisiones = validarObligatorios(factorDTO)
+
+            alt Faltan datos obligatorios (Flujo 2.A)
+                gestorFact --> uiAlta : SolicitudInvalidaException(omisiones)
+                uiAlta -> uiAlta : mostrarOmisiones()
+                uiAlta --> consultor : Muestra TODAS las omisiones sin tapar campos ni botones\ny retorna al paso 2
+            else Datos completos
+                gestorFact -> daoFact : existePorCodigoONombre(codigo, nombre)
+                activate daoFact
+                daoFact --> gestorFact : boolean
+                deactivate daoFact
+
+                alt Código y/o nombre ya existen (Flujo 2.B)
+                    gestorFact --> uiAlta : ConflictoException("Código y/o nombre existente")
+                    uiAlta --> consultor : Avisa que el código y/o nombre ya existen\ny retorna al paso 2
+                else Código y nombre libres
+                    gestorFact -> daoFact : existeNroOrden(competenciaId, nroOrden)
+                    activate daoFact
+                    daoFact --> gestorFact : boolean
+                    deactivate daoFact
+
+                    alt Nro de orden ya existe en la competencia (Flujo 2.C)
+                        gestorFact --> uiAlta : ConflictoException("Nro de orden existente")
+                        uiAlta --> consultor : Avisa que el nro de orden ya existe para la\ncompetencia seleccionada y retorna al paso 2
+                    else Factor nuevo (Paso 3)
+                        gestorFact -> daoComp : buscar(competenciaId)
+                        activate daoComp
+                        daoComp --> gestorFact : Competencia
+                        deactivate daoComp
+
+                        create "f : Factor" as fact
+                        gestorFact -> fact : <<create>> (codigo, nombre, descripcion,\nnroOrden, competencia, activo = true)
+                        gestorFact -> daoFact : guardar(f)
+                        activate daoFact
+                        daoFact --> gestorFact : Factor
+                        deactivate daoFact
+                        gestorFact -> gestorFact : convertirAFactorDTO(f)
+                        gestorFact --> uiAlta : FactorDTO
+                    end
+                end
+            end
+            deactivate gestorFact
+        end
+    end
+
+    uiAlta --> consultor : Muestra "El factor Nombre_Factor se ha creado\ncorrectamente ¿Desea cargar otro?" con botones "SI" y "NO" (Pasos 3 y 4)
+
+    alt Elige "NO" (Paso 5)
+        consultor -> uiAlta : Presiona "NO"
+        uiAlta --> consultor : Finaliza CU y retorna a Gestión de Factores (Paso 6)
+    else Elige "SI" (Flujo 5.A)
+        consultor -> uiAlta : Presiona "SI"
+        uiAlta -> uiAlta : limpiarCampos()
+    end
+end
+
+deactivate uiAlta
+@enduml

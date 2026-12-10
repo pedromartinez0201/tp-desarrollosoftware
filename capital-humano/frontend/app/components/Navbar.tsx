@@ -69,9 +69,14 @@ export default function Navbar() {
           onClick={() => setMenuAbierto(false)}
           className="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-700 text-sm font-bold text-white">
-            CH
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo-con-circuito.svg"
+            alt=""
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-lg"
+          />
           <span className="leading-tight">
             <span className="block text-sm font-semibold text-slate-900">C@pital Humano</span>
             <span className="block text-xs text-slate-500">Evaluación de candidatos</span>

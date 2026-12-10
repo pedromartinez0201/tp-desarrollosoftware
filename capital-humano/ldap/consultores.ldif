@@ -1,0 +1,45 @@
+dn: ou=consultores,dc=capitalhumano,dc=local
+objectClass: organizationalUnit
+ou: consultores
+
+dn: uid=PMARTINEZ,ou=consultores,dc=capitalhumano,dc=local
+objectClass: inetOrgPerson
+uid: PMARTINEZ
+cn: Pedro Martinez
+sn: Martinez
+userPassword: consultor123
+
+dn: uid=TMORLIO,ou=consultores,dc=capitalhumano,dc=local
+objectClass: inetOrgPerson
+uid: TMORLIO
+cn: Tadeo Morlio
+sn: Morlio
+userPassword: consultor456
+
+dn: uid=DDIAZ,ou=consultores,dc=capitalhumano,dc=local
+objectClass: inetOrgPerson
+uid: DDIAZ
+cn: Daniela Diaz
+sn: Diaz
+userPassword: consultora789
+
+dn: uid=ACAUSERO,ou=consultores,dc=capitalhumano,dc=local
+objectClass: inetOrgPerson
+uid: ACAUSERO
+cn: Alejo Causero
+sn: Causero
+userPassword: consultor012
+
+dn: uid=DFACCIOLI,ou=consultores,dc=capitalhumano,dc=local
+objectClass: inetOrgPerson
+uid: DFACCIOLI
+cn: Dafne Faccioli
+sn: Faccioli
+userPassword: consultora345
+
+dn: uid=AMORETTI,ou=consultores,dc=capitalhumano,dc=local
+objectClass: inetOrgPerson
+uid: AMORETTI
+cn: Agustin Moretti
+sn: Moretti
+userPassword: consultor678
