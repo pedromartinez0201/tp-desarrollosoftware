@@ -26,6 +26,13 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["CONSULTOR"],
   },
   {
+    href: "/opciones-respuesta",
+    label: "Gestionar Opciones de Respuestas",
+    codigo: "CU024",
+    description: "Buscar, crear, modificar o eliminar opciones de respuestas del sistema.",
+    roles: ["CONSULTOR"],
+  },
+  {
     href: "/evaluaciones/nuevo",
     label: "Evaluar Candidatos",
     codigo: "CU025",
