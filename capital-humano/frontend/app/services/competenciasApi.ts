@@ -1,0 +1,52 @@
+import type { CompetenciaDTO } from "../types";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+
+export class ApiError extends Error {
+    detalles: string[];
+    status: number;
+
+    constructor(mensaje: string, status: number, detalles: string[] = []) {
+        super(mensaje);
+        this.name = "ApiError";
+        this.status = status;
+        this.detalles = detalles;
+    }
+}
+
+export interface CrearCompetenciaPayload {
+    codigo: string;
+    nombre: string;
+    descripcion: string;
+}
+
+// CU013 - Dar de alta Competencia (paso 2: el actor presiona "Aceptar")
+export async function crearCompetencia(payload: CrearCompetenciaPayload): Promise<CompetenciaDTO> {
+    const response = await fetch(`${API_BASE}/competencias`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+        // 400 -> flujo 2.A (faltan datos) | 409 -> flujo 2.B (codigo y/o nombre existente)
+        let errorData: Record<string, unknown> | null = null;
+        try {
+            errorData = (await response.json()) as Record<string, unknown>;
+        } catch {
+            errorData = null;
+        }
+
+        const titulo =
+            (typeof errorData?.detail === "string" && errorData.detail) ||
+            "Error al registrar la competencia.";
+
+        const detalles = Array.isArray(errorData?.detalles)
+            ? errorData.detalles.filter((d): d is string => typeof d === "string")
+            : [];
+
+        throw new ApiError(titulo, response.status, detalles);
+    }
+
+    return response.json();
+}
