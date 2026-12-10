@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import java.util.Optional;
 
 @Repository
 public interface CandidatoRepository extends JpaRepository<Candidato, Long> {
@@ -25,4 +26,8 @@ public interface CandidatoRepository extends JpaRepository<Candidato, Long> {
                                      @Param("numeroCandidato") String numeroCandidato);
 
     List<Candidato> findAllByIdInAndEliminadoFalse(Collection<Long> ids);
+
+    @Query("SELECT c FROM Candidato c WHERE c.eliminado = false "
+     + "AND UPPER(c.tipoDocumento) = UPPER(:tipo) AND UPPER(c.numeroDocumento) = UPPER(:numero)")
+    Optional<Candidato> buscarPorDocumento(@Param("tipo") String tipo, @Param("numero") String numero);
 }

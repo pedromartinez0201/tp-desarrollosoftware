@@ -50,7 +50,8 @@ export default function AvisoDialog({
           )}
         </div>
 
-        <div className="mt-6 flex justify-end">
+        {/* "justify-end" para que quede al final */}
+        <div className="mt-6 flex justify-center"> 
           <Button ref={aceptarRef} onClick={onAceptar}>
             Aceptar
           </Button>
