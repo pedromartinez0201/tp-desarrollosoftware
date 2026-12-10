@@ -3,20 +3,20 @@
 -- =====================================================================
 
 -- ---------- Competencias ----------
-INSERT INTO competencias (nombre, descripcion, activa) VALUES ('Lealtad', 'Compromiso con los valores y objetivos de la organizacion', true);
-INSERT INTO competencias (nombre, descripcion, activa) VALUES ('Trabajo en Equipo', 'Colaboracion efectiva con pares y superiores', true);
-INSERT INTO competencias (nombre, descripcion, activa) VALUES ('Toma de Decisiones', 'Capacidad de decidir con informacion incompleta', true);
-INSERT INTO competencias (nombre, descripcion, activa) VALUES ('Liderazgo', 'Capacidad de guiar y motivar a un equipo', true);
-INSERT INTO competencias (nombre, descripcion, activa) VALUES ('Negociación', 'Capacidad de llegar a acuerdos beneficiosos', true);
+INSERT INTO competencias (codigo, nombre, descripcion, activa) VALUES ('COMP-001', 'Lealtad', 'Compromiso con los valores y objetivos de la organizacion', true);
+INSERT INTO competencias (codigo, nombre, descripcion, activa) VALUES ('COMP-002', 'Trabajo en Equipo', 'Colaboracion efectiva con pares y superiores', true);
+INSERT INTO competencias (codigo, nombre, descripcion, activa) VALUES ('COMP-003', 'Toma de Decisiones', 'Capacidad de decidir con informacion incompleta', true);
+INSERT INTO competencias (codigo, nombre, descripcion, activa) VALUES ('COMP-004', 'Liderazgo', 'Capacidad de guiar y motivar a un equipo', true);
+INSERT INTO competencias (codigo, nombre, descripcion, activa) VALUES ('COMP-005', 'Negociación', 'Capacidad de llegar a acuerdos beneficiosos', true);
 
 -- ---------- Factores ----------
-INSERT INTO factores (nombre, descripcion, competencia_id) SELECT 'Compromiso Institucional', 'Sentido de pertenencia', id FROM competencias WHERE nombre = 'Lealtad';
-INSERT INTO factores (nombre, descripcion, competencia_id) SELECT 'Credibilidad', 'Coherencia entre lo que dice y hace', id FROM competencias WHERE nombre = 'Lealtad';
-INSERT INTO factores (nombre, descripcion, competencia_id) SELECT 'Comunicacion Asertiva', 'Claridad al transmitir ideas', id FROM competencias WHERE nombre = 'Trabajo en Equipo';
-INSERT INTO factores (nombre, descripcion, competencia_id) SELECT 'Colaboracion', 'Disposicion a ayudar a los demas', id FROM competencias WHERE nombre = 'Trabajo en Equipo';
-INSERT INTO factores (nombre, descripcion, competencia_id) SELECT 'Analisis de Riesgos', 'Evaluar consecuencias antes de decidir', id FROM competencias WHERE nombre = 'Toma de Decisiones';
-INSERT INTO factores (nombre, descripcion, competencia_id) SELECT 'Delegacion', 'Asignar tareas segun capacidades', id FROM competencias WHERE nombre = 'Liderazgo';
-INSERT INTO factores (nombre, descripcion, competencia_id) SELECT 'Persuasion', 'Convencer con argumentos', id FROM competencias WHERE nombre = 'Negociación';
+INSERT INTO factores (codigo, nro_orden, activo, nombre, descripcion, competencia_id) SELECT 'FACT-001', 1, true, 'Compromiso Institucional', 'Sentido de pertenencia', id FROM competencias WHERE nombre = 'Lealtad';
+INSERT INTO factores (codigo, nro_orden, activo, nombre, descripcion, competencia_id) SELECT 'FACT-002', 2, true, 'Credibilidad', 'Coherencia entre lo que dice y hace', id FROM competencias WHERE nombre = 'Lealtad';
+INSERT INTO factores (codigo, nro_orden, activo, nombre, descripcion, competencia_id) SELECT 'FACT-003', 1, true, 'Comunicacion Asertiva', 'Claridad al transmitir ideas', id FROM competencias WHERE nombre = 'Trabajo en Equipo';
+INSERT INTO factores (codigo, nro_orden, activo, nombre, descripcion, competencia_id) SELECT 'FACT-004', 2, true, 'Colaboracion', 'Disposicion a ayudar a los demas', id FROM competencias WHERE nombre = 'Trabajo en Equipo';
+INSERT INTO factores (codigo, nro_orden, activo, nombre, descripcion, competencia_id) SELECT 'FACT-005', 1, true, 'Analisis de Riesgos', 'Evaluar consecuencias antes de decidir', id FROM competencias WHERE nombre = 'Toma de Decisiones';
+INSERT INTO factores (codigo, nro_orden, activo, nombre, descripcion, competencia_id) SELECT 'FACT-006', 1, true, 'Delegacion', 'Asignar tareas segun capacidades', id FROM competencias WHERE nombre = 'Liderazgo';
+INSERT INTO factores (codigo, nro_orden, activo, nombre, descripcion, competencia_id) SELECT 'FACT-007', 1, true, 'Persuasion', 'Convencer con argumentos', id FROM competencias WHERE nombre = 'Negociación';
 
 -- ---------- Opciones de respuesta reutilizables ----------
 INSERT INTO opciones_respuesta (nombre, descripcion, activa) VALUES ('Escala Likert 1 a 5', 'Escala de frecuencia de 5 niveles', true);
