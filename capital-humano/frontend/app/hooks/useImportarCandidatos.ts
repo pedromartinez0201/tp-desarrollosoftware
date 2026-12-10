@@ -6,7 +6,7 @@ import {
   CandidatosApiError,
   importarCandidatosCsv,
 } from "../services/candidatosApi";
-import type { EstadisticaImportacionDTO } from "../types";
+import type { EstadisticaImportacionDTO } from "../types/candidato";
 
 export function useImportarCandidatos() {
   const router = useRouter();
