@@ -19,6 +19,13 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["CONSULTOR"],
   },
   {
+    href: "/candidatos/importar",
+    label: "Importar Candidatos",
+    codigo: "CU006",
+    description: "Importar candidatos desde un archivo CSV del sistema de gestión de candidatos y CV.",
+    roles: ["CONSULTOR"],
+  },
+  {
     href: "/competencias/nueva",
     label: "Dar de alta Competencia",
     codigo: "CU013",
