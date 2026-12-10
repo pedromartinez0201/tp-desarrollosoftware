@@ -50,3 +50,12 @@ export async function crearCompetencia(payload: CrearCompetenciaPayload): Promis
 
     return response.json();
 }
+
+// CU017 - Paso 1: combo de competencias
+export async function listarCompetencias(): Promise<CompetenciaDTO[]> {
+    const response = await fetch(`${API_BASE}/competencias`, { cache: "no-store" });
+    if (!response.ok) {
+        throw new ApiError("No se pudieron obtener las competencias.", response.status);
+    }
+    return response.json();
+}

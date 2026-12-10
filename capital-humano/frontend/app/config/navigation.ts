@@ -33,6 +33,13 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["CONSULTOR"],
   },
   {
+    href: "/factores/nuevo",
+    label: "Dar de alta Factor",
+    codigo: "CU017",
+    description: "Registrar un nuevo factor en una competencia, eligiendo su nro de orden.",
+    roles: ["CONSULTOR"],
+  },
+  {
     href: "/preguntas",
     label: "Gestionar Preguntas",
     codigo: "CU020",
