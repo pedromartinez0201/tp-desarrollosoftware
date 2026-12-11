@@ -1,0 +1,185 @@
+@startuml CU022_ModificarPregunta
+
+title Diagrama de Secuencia: CU022 - Modificar una Pregunta
+
+actor "Consultor" as actor
+boundary "PantallaModificarPreguntaUI" as wframe <<boundary>>
+
+control "GestorOpciones" as gestorO <<gestor>>
+control "GestorPregunta" as gestorP <<gestor>>
+
+entity "Pregunta" as pregunta <<entity>>
+
+database "PreguntaDAOSQL" as pregDAO <<DAO>>
+database "OpcionRespuestaDAOSQL" as opcionDAO <<DAO>>
+
+actor -> wframe : 1. El Actor selecciona la pregunta en la grilla\ny presiona el botón "Modificar"
+activate wframe
+
+' Se cargan los datos actuales de la pregunta seleccionada
+wframe -> gestorP : buscarPorId(id: Long)
+activate gestorP
+gestorP -> pregDAO : buscar(id: Long)
+activate pregDAO
+pregDAO -->> gestorP : Pregunta
+deactivate pregDAO
+gestorP -->> wframe : PreguntaDTO
+deactivate gestorP
+
+' Se cargan las opciones de respuesta disponibles para el desplegable
+wframe -> gestorO : listarActivas()
+activate gestorO
+gestorO -> opcionDAO : listarActivas()
+activate opcionDAO
+opcionDAO -->> gestorO : List<OpcionRespuesta>
+deactivate opcionDAO
+gestorO -->> wframe : List<OpcionRespuestaDTO>
+deactivate gestorO
+
+wframe -->> actor : 2. Se muestra la pantalla de modificación con Competencia y Factor\n(solo lectura), los datos actuales de la Pregunta y la grilla de ponderaciones
+
+opt 2.A El Actor cambia la Opción de Respuesta
+    actor -> wframe : Selecciona una nueva Opción de Respuesta
+    wframe -->> actor : Se actualiza la grilla de Opciones de Respuesta\n(Orden, Descripción y Ponderación)
+
+    note right of wframe
+        Los ítems provienen del OpcionRespuestaDTO
+        cargado en el paso 1.
+    end note
+end
+
+break El Actor presiona el botón "Cancelar"
+    actor -> wframe : Presiona el botón "Cancelar"
+    wframe -->> actor : Se cierra la pantalla de modificación\n(no se guardan los cambios)
+    deactivate wframe
+    destroy wframe
+end
+
+loop Vuelve al paso 3 mientras la Pregunta no se modifique correctamente
+
+    actor -> wframe : 3. Modifica los datos de la Pregunta\ny presiona el botón "Aceptar"
+
+    wframe -> gestorP : modificar(id: Long, dto: PreguntaDTO)
+    activate gestorP
+
+    alt 3.A No se ingresaron todos los datos obligatorios
+
+        gestorP -->> wframe : camposObligatoriosFaltantes
+
+        wframe -->> actor : Se muestra un mensaje detallando todos\nlos campos obligatorios faltantes
+        wframe -->> actor : Se emite una suave alerta auditiva
+
+        note over actor, wframe
+            Los campos permanecen visibles.
+            El flujo vuelve al paso 3.
+        end note
+
+    else 3.B Uno o más campos exceden su longitud máxima
+
+        gestorP -->> wframe : camposConLongitudExcedida
+
+        wframe -->> actor : Se muestra un mensaje detallando todos\nlos campos que exceden su longitud máxima
+        wframe -->> actor : Se emite una suave alerta auditiva
+
+        note over actor, wframe
+            Los campos permanecen visibles.
+            El flujo vuelve al paso 3.
+        end note
+
+    else Las ponderaciones no suman 10\no existe una ponderación negativa
+
+        gestorP -->> wframe : ponderacionesInvalidas
+
+        wframe -->> actor : Se muestra un mensaje indicando que las\nponderaciones deben sumar 10 y no ser negativas
+        wframe -->> actor : Se emite una suave alerta auditiva
+
+        note over actor, wframe
+            El flujo vuelve al paso 3.
+        end note
+
+    else Los datos y las ponderaciones son válidos
+
+        ' El duplicado se controla dentro del factor excluyendo la propia pregunta
+        gestorP -> pregDAO : existePorNombreExcluyendoId(factorId: Long,\nnombre: String, id: Long)
+        activate pregDAO
+        pregDAO -->> gestorP : boolean
+        deactivate pregDAO
+
+        gestorP -> pregDAO : existePorEnunciadoExcluyendoId(factorId: Long,\nenunciado: String, id: Long)
+        activate pregDAO
+        pregDAO -->> gestorP : boolean
+        deactivate pregDAO
+
+        alt 3.C.1 existePorNombreExcluyendoId = true
+
+            gestorP -->> wframe : nombreExistente
+
+            wframe -->> actor : Se muestra un mensaje indicando que ya existe una\npregunta con ese nombre para la competencia y factor
+            wframe -->> actor : Se emite una suave alerta auditiva
+
+            note over actor, wframe
+                El flujo vuelve al paso 3 (foco en Nombre).
+            end note
+
+        else 3.C.2 existePorEnunciadoExcluyendoId = true
+
+            gestorP -->> wframe : enunciadoExistente
+
+            wframe -->> actor : Se muestra un mensaje indicando que ya existe una\npregunta con ese enunciado para la competencia y factor
+            wframe -->> actor : Se emite una suave alerta auditiva
+
+            note over actor, wframe
+                El flujo vuelve al paso 3.
+            end note
+
+        else La Pregunta no existe (ambos false)
+
+            gestorP -> pregDAO : buscar(id: Long)
+            activate pregDAO
+            pregDAO -->> gestorP : Pregunta
+            deactivate pregDAO
+
+            gestorP -> opcionDAO : buscar(id: Long)
+            activate opcionDAO
+            opcionDAO -->> gestorP : OpcionRespuesta
+            deactivate opcionDAO
+
+            note right of gestorP
+                Se actualizan nombre, enunciado, descripción,
+                tipo y opción de respuesta (Competencia y Factor
+                no se modifican) y se limpian las ponderaciones previas.
+            end note
+
+            loop Por cada ItemOpcionDTO del PreguntaDTO
+                gestorP -> pregunta : agregarPonderacion(item: ItemOpcion,\nponderacion: Double)
+            end
+
+            gestorP -> pregDAO : actualizar(entidad: Pregunta)
+            activate pregDAO
+
+            note right of pregDAO
+                Actualiza la Pregunta y sus PonderacionOpcion.
+                Los cuestionarios ya armados conservan su copia.
+            end note
+
+            pregDAO -->> gestorP : Pregunta
+            deactivate pregDAO
+
+            gestorP -->> wframe : PreguntaDTO
+
+            note over wframe, gestorP
+                La Pregunta fue modificada correctamente.
+                Finaliza el loop de validación.
+            end note
+        end
+    end
+
+    deactivate gestorP
+end
+
+wframe -->> actor : 4. Se muestra el mensaje "La operación ha culminado con éxito"
+wframe -->> actor : 5. Se cierra la pantalla de modificación y retorna a la grilla
+deactivate wframe
+destroy wframe
+
+@enduml

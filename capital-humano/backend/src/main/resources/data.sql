@@ -163,10 +163,10 @@ FROM pregunta p
 JOIN items_opcion io ON io.opcion_respuesta_id = p.id_opcion_respuesta
 JOIN (VALUES
     ('NUNCA', 0.0),
-    ('RARA VEZ', 2.5),
-    ('A VECES', 5.0),
-    ('FRECUENTEMENTE', 7.5),
-    ('SIEMPRE', 10.0)
+    ('RARA VEZ', 1.0),
+    ('A VECES', 2.0),
+    ('FRECUENTEMENTE', 3.0),
+    ('SIEMPRE', 4.0)
 ) AS v(desc_item, pond) ON io.descripcion = v.desc_item
 WHERE p.nombre IN ('P-001', 'P-002', 'P-003', 'P-005', 'P-006', 'P-007', 'P-008', 'P-010');
 
