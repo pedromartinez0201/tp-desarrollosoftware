@@ -68,12 +68,7 @@
 		<dependency>
     		<groupId>com.h2database</groupId>
     		<artifactId>h2</artifactId>
-    		<scope>runtime</scope>
-		</dependency>
-		<!-- Spring Boot 4: la consola web de H2 (/h2-console) es un módulo aparte -->
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-h2console</artifactId>
+    		<scope>test</scope> 
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.ldap</groupId>
