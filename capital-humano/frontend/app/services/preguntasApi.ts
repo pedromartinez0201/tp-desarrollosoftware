@@ -117,3 +117,28 @@ export async function darAltaPregunta(dto: PreguntaDTO): Promise<PreguntaDTO> {
   if (!res.ok) throw await leerError(res);
   return res.json();
 }
+
+// ============================================================================
+// CU022 - Modificar Pregunta
+// ============================================================================
+
+/** GestorPregunta.obtenerPorId(id) */
+export async function obtenerPreguntaPorId(id: number): Promise<PreguntaDTO> {
+  const res = await fetch(`${PREGUNTAS_URL}/${id}`, { cache: "no-store" });
+  if (!res.ok) throw await leerError(res);
+  return res.json();
+}
+
+/** GestorPregunta.modificar(id, dto) */
+export async function modificarPregunta(
+    id: number,
+    dto: PreguntaDTO,
+): Promise<PreguntaDTO> {
+  const res = await fetch(`${PREGUNTAS_URL}/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(dto),
+  });
+  if (!res.ok) throw await leerError(res);
+  return res.json();
+}
