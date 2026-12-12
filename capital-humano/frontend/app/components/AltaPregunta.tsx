@@ -4,6 +4,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAltaPregunta } from "../hooks/useAltaPregunta";
 import Button from "./Button";
+import CargarOtroDialog from "./CargarOtroDialog";
 import GrillaOpciones from "./GrillaOpciones";
 
 const INPUT_CLASE =
@@ -265,46 +266,16 @@ export default function AltaPregunta() {
       </main>
 
       {/* Pasos 6, 7 y 8: Cartel de confirmación tras crear la pregunta */}
-      {h.preguntaCreada && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="titulo-pregunta-creada"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-        >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
-            <h3
-              id="titulo-pregunta-creada"
-              className="text-lg font-semibold text-slate-900"
-            >
-              Pregunta registrada
-            </h3>
-            <p className="mt-2 text-sm text-slate-600">
-              La Pregunta{" "}
-              <span className="font-semibold text-slate-900">
-                {h.preguntaCreada}
-              </span>{" "}
-              se ha creado correctamente. ¿Desea cargar otra?
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={h.cancelar}
-              >
-                NO
-              </Button>
-              <Button
-                type="button"
-                autoFocus
-                onClick={h.confirmarCargarOtra}
-              >
-                SÍ
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CargarOtroDialog
+        abierto={Boolean(h.preguntaCreada)}
+        titulo="Pregunta registrada"
+        resaltar="registrada"
+        prefijo="La Pregunta"
+        nombre={h.preguntaCreada ?? ""}
+        pregunta="¿Desea cargar otra?"
+        onSi={h.confirmarCargarOtra}
+        onNo={h.cancelar}
+      />
     </div>
   );
 }

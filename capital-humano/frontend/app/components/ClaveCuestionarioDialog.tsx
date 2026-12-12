@@ -5,6 +5,7 @@ import { emitirAlertaSonora } from "../services/alertaSonora";
 import { validarClaveCuestionario } from "../services/cuestionariosApi";
 import { ApiError } from "../services/evaluacionesApi";
 import Button from "./Button";
+import DialogBase from "./dialogos/DialogBase";
 
 interface ClaveCuestionarioDialogProps {
   cuestionarioId: number;
@@ -30,12 +31,7 @@ export default function ClaveCuestionarioDialog({
 
   useEffect(() => {
     claveRef.current?.focus();
-    const alPresionar = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !validando) onCancelar();
-    };
-    document.addEventListener("keydown", alPresionar);
-    return () => document.removeEventListener("keydown", alPresionar);
-  }, [validando, onCancelar]);
+  }, [validando]);
 
   async function manejarSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -56,23 +52,30 @@ export default function ClaveCuestionarioDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-clave"
-        onSubmit={manejarSubmit}
-        noValidate
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
-      >
-        <h3 id="titulo-clave" className="text-lg font-semibold text-slate-900">
-          Clave de ingreso
-        </h3>
-        <p className="mt-1 text-sm text-slate-600">
-          Cuestionario <span className="font-medium text-slate-900">{nombrePuesto}</span>
-        </p>
+    <DialogBase
+      rol="dialog"
+      variante="info"
+      titulo="Clave de ingreso"
+      resaltar="Clave"
+      onSubmit={manejarSubmit}
+      onEscape={validando ? undefined : onCancelar}
+      botones={
+        <>
+          <Button variant="secondary" onClick={onCancelar} disabled={validando}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={validando || clave.length === 0}>
+            {validando ? "Verificando…" : "Aceptar"}
+          </Button>
+        </>
+      }
+    >
+      <p>
+        Cuestionario <span className="font-mono text-xs text-slate-900">{nombrePuesto}</span>
+      </p>
 
-        <label htmlFor="clave-cuestionario" className="mt-5 mb-1.5 block text-sm font-medium text-slate-700">
+      <div className="mt-5 text-left">
+        <label htmlFor="clave-cuestionario" className="mb-1.5 block text-sm font-medium text-slate-700">
           Clave <span className="text-red-600">*</span>
         </label>
         <input
@@ -103,16 +106,7 @@ export default function ClaveCuestionarioDialog({
             Es la clave de 8 caracteres que recibió junto con la evaluación.
           </p>
         )}
-
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="secondary" onClick={onCancelar} disabled={validando}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={validando || clave.length === 0}>
-            {validando ? "Verificando…" : "Aceptar"}
-          </Button>
-        </div>
-      </form>
-    </div>
+      </div>
+    </DialogBase>
   );
 }

@@ -277,6 +277,8 @@ export default function ModificarPregunta({ id }: ModificarPreguntaProps) {
             <AvisoDialog
                 abierto={h.operacionExitosa}
                 titulo="Pregunta modificada"
+                variante="exito"
+                resaltar="modificada"
                 mensaje="La operación ha culminado con éxito"
                 onAceptar={h.finalizarConExito}
             />
