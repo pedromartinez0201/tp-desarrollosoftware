@@ -42,6 +42,23 @@ public class CompetenciaService {
     }
 
     /**
+     * CU012 - Gestionar Competencias (búsqueda por nombre).
+     * Si el filtro llega vacío o nulo, retorna todas las competencias activas ordenadas por nombre.
+     */
+    @Transactional(readOnly = true)
+    public List<CompetenciaDTO> buscar(String nombre) {
+        String filtro = normalizar(nombre);
+        if (filtro == null) {
+            return listarTodas();
+        }
+        return competenciaRepository
+                .findByActivaTrueAndNombreContainingIgnoreCaseOrderByNombreAsc(filtro)
+                .stream()
+                .map(this::aDTO)
+                .toList();
+    }
+
+    /**
      * CU013 - Dar de alta Competencia.
      *
      * Corresponde al mensaje darAlta(competenciaDTO) del diagrama de secuencia.

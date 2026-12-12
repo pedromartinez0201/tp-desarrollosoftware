@@ -44,7 +44,7 @@ export default function AltaFactor() {
 
     // "Cancelar" o "NO": el CU termina y vuelve a la pantalla principal
     const volverAlInicio = () => {
-        router.push("/");
+        router.push("/factores");
     };
 
     const competenciaSeleccionada = h.competencias.find((c) => String(c.id) === h.competenciaId);

@@ -8,6 +8,9 @@ public interface CompetenciaRepository extends JpaRepository<Competencia, Long> 
 
     List<Competencia> findByActivaTrueOrderByNombreAsc();
 
+    /** CU012 - buscarPorNombre del diseño (sobre competencias activas). */
+    List<Competencia> findByActivaTrueAndNombreContainingIgnoreCaseOrderByNombreAsc(String nombre);
+
     /**
      * existePorCodigoONombre del diseño (CU013 - flujo 2.B).
      * La comparacion no distingue mayusculas de minusculas.

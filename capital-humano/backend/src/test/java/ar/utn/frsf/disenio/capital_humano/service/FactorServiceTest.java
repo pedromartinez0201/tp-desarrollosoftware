@@ -28,7 +28,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/** Tests unitarios de FactorService (CU017 - Dar de alta Factor). */
+/** Tests unitarios de FactorService (CU016 y CU017). */
 @ExtendWith(MockitoExtension.class)
 class FactorServiceTest {
 
@@ -54,6 +54,19 @@ class FactorServiceTest {
     }
 
     @Test
+    @DisplayName("CU016: buscar normaliza filtros nulos y recorta espacios antes de consultar")
+    void buscarNormalizaFiltrosYDevuelveDTOs() {
+        Factor f = new Factor("FACT-001", "CREDIBILIDAD", "DESC", 2, lealtad);
+        f.setId(2L);
+        when(factorRepository.buscarPorFiltros("CRED", "")).thenReturn(List.of(f));
+
+        List<FactorDTO> resultado = factorService.buscar("  CRED  ", null);
+
+        assertThat(resultado).containsExactly(
+                new FactorDTO(2L, "FACT-001", "CREDIBILIDAD", "DESC", 1L, "LEALTAD", 2));
+    }
+
+    @Test
     @DisplayName("buscarPorCompetencia convierte los factores a DTO")
     void buscarPorCompetenciaDevuelveDTOs() {
         Factor f = new Factor("FACT-001", "CREDIBILIDAD", "DESC", 2, lealtad);
@@ -62,7 +75,8 @@ class FactorServiceTest {
 
         List<FactorDTO> resultado = factorService.buscarPorCompetencia(1L);
 
-        assertThat(resultado).containsExactly(new FactorDTO(2L, "FACT-001", "CREDIBILIDAD", "DESC", 1L, 2));
+        assertThat(resultado).containsExactly(
+                new FactorDTO(2L, "FACT-001", "CREDIBILIDAD", "DESC", 1L, "LEALTAD", 2));
     }
 
     @Test
@@ -79,7 +93,8 @@ class FactorServiceTest {
 
         FactorDTO creado = factorService.darAlta(dtoValido());
 
-        assertThat(creado).isEqualTo(new FactorDTO(8L, "FACT-008", "DISCRECION", "RESERVA", 1L, 3));
+        assertThat(creado).isEqualTo(
+                new FactorDTO(8L, "FACT-008", "DISCRECION", "RESERVA", 1L, "LEALTAD", 3));
     }
 
     @Test

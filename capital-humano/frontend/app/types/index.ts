@@ -14,6 +14,7 @@ export interface FactorDTO {
   descripcion: string | null;
   nroOrden: number;
   competenciaId: number;
+  competenciaNombre?: string | null;
 }
 
 export interface ItemOpcionDTO {
