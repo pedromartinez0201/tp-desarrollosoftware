@@ -1,1 +1,38 @@
 @import "tailwindcss";
+
+/*
+ * Paleta del sistema. Cada token genera sus utilidades de Tailwind:
+ * --color-sidebar → bg-sidebar, text-sidebar, border-sidebar, etc.
+ * Los valores siguen al login y a los modales: fondo slate-50, tarjetas blancas con borde slate,
+ * primario blue-600 (el de Button) y los colores de estado de DialogBase.
+ */
+@theme {
+  /* Sidebar (azul marino) */
+  --color-sidebar: #0f1d3d;
+  --color-sidebar-hover: #1a2b52;
+  --color-sidebar-activo: #243a6b;
+  --color-sidebar-borde: #22335c;
+  --color-sidebar-texto: #dbe3f3;
+  --color-sidebar-texto-tenue: #8d9cc0;
+
+  /* Acción principal */
+  --color-primario: #2563eb;
+  --color-primario-hover: #1d4ed8;
+  --color-primario-suave: #eff6ff;
+
+  /* Superficies */
+  --color-fondo: #f8fafc;
+  --color-superficie: #ffffff;
+  --color-borde: #e2e8f0;
+  --color-borde-fuerte: #cbd5e1;
+
+  /* Texto */
+  --color-texto: #0f172a;
+  --color-texto-suave: #475569;
+  --color-texto-tenue: #64748b;
+
+  /* Estados */
+  --color-exito: #047857;
+  --color-aviso: #b45309;
+  --color-error: #dc2626;
+}
