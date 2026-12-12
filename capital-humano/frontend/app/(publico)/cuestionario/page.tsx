@@ -2,12 +2,12 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import ClaveCuestionarioDialog from "../components/ClaveCuestionarioDialog";
-import CompletarCuestionario from "../components/CompletarCuestionario";
-import RoleGuard from "../components/RoleGuard";
-import { useSession } from "../context/SessionContext";
-import { listarCuestionariosPorCandidato } from "../services/cuestionariosApi";
-import type { CuestionarioDTO, EstadoCuestionario } from "../types/cuestionario";
+import ClaveCuestionarioDialog from "@/app/components/ClaveCuestionarioDialog";
+import CompletarCuestionario from "@/app/components/CompletarCuestionario";
+import RoleGuard from "@/app/components/RoleGuard";
+import { useSession } from "@/app/context/SessionContext";
+import { listarCuestionariosPorCandidato } from "@/app/services/cuestionariosApi";
+import type { CuestionarioDTO, EstadoCuestionario } from "@/app/types/cuestionario";
 
 const ESTADOS_PENDIENTES = new Set<EstadoCuestionario>(["ACTIVO", "EN_PROCESO"]);
 

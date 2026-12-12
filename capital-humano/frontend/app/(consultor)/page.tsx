@@ -3,7 +3,7 @@
 import Link from "next/link";
 import RoleGuard from "@/app/components/RoleGuard";
 import { useSession } from "@/app/context/SessionContext";
-import { NAV_ITEMS } from "./config/navigation";
+import { NAV_ITEMS } from "@/app/config/navigation";
 
 export default function HomePage() {
   const { sesion } = useSession();
