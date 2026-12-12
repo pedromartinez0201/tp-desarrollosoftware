@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useSession } from "@/app/context/SessionContext";
 import Cabecera from "./Cabecera";
+import IndicadorConexion from "./IndicadorConexion";
 import Sidebar from "./Sidebar";
 
 const CLAVE_COLAPSADA = "capital_humano_sidebar_colapsada";
@@ -120,7 +121,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Cabecera onAbrirMenu={() => setCajonAbierto(true)} menuAbierto={cajonAbierto} menuRef={menuRef} />
+        <Cabecera
+          onAbrirMenu={() => setCajonAbierto(true)}
+          menuAbierto={cajonAbierto}
+          menuRef={menuRef}
+          extra={<IndicadorConexion />}
+        />
         <div className="flex flex-1 flex-col">{children}</div>
       </div>
     </div>
