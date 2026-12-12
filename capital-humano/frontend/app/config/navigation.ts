@@ -83,10 +83,10 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["CONSULTOR"],
   },
   {
-    href: "/factores/nuevo",
+    href: "/factores",
     label: "Factores",
-    codigo: "CU017",
-    description: "Registrar un nuevo factor en una competencia, eligiendo su nro de orden.",
+    codigo: "CU016",
+    description: "Buscar, crear, modificar o eliminar factores del sistema.",
     icono: "factor",
     grupo: "configuracion",
     roles: ["CONSULTOR"],

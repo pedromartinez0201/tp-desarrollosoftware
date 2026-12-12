@@ -2,12 +2,15 @@ package ar.utn.frsf.disenio.capital_humano.controller;
 
 import ar.utn.frsf.disenio.capital_humano.dto.FactorDTO;
 import ar.utn.frsf.disenio.capital_humano.service.FactorService;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -19,6 +22,17 @@ public class FactorController {
 
     public FactorController(FactorService factorService) {
         this.factorService = factorService;
+    }
+
+    /**
+     * CU016 - Gestionar Factores (pasos 3 y 4: buscar por nombre de factor y/o nombre de competencia).
+     * Respuestas: 200 con la lista de factores ordenada por nombre de factor.
+     */
+    @GetMapping
+    public ResponseEntity<List<FactorDTO>> buscar(
+            @RequestParam(name = "nombreFactor", required = false) String nombreFactor,
+            @RequestParam(name = "nombreCompetencia", required = false) String nombreCompetencia) {
+        return ResponseEntity.ok(factorService.buscar(nombreFactor, nombreCompetencia));
     }
 
     /**
