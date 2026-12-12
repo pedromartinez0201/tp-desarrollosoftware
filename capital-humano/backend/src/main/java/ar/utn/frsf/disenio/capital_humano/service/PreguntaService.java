@@ -16,6 +16,7 @@ import ar.utn.frsf.disenio.capital_humano.model.TipoPregunta;
 import ar.utn.frsf.disenio.capital_humano.repository.FactorRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.OpcionRespuestaRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.PreguntaRepository;
+import ar.utn.frsf.disenio.capital_humano.service.strategy.EstrategiaTipoPregunta;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -38,16 +39,19 @@ public class PreguntaService {
     private final FactorRepository factorRepository;
     private final OpcionRespuestaRepository opcionRespuestaRepository;
     private final PreguntaMapper preguntaMapper;
+    private final List<EstrategiaTipoPregunta> estrategiasTipoPregunta;
 
     public PreguntaService(
             PreguntaRepository preguntaRepository,
             FactorRepository factorRepository,
             OpcionRespuestaRepository opcionRespuestaRepository,
-            PreguntaMapper preguntaMapper) {
+            PreguntaMapper preguntaMapper,
+            List<EstrategiaTipoPregunta> estrategiasTipoPregunta) {
         this.preguntaRepository = preguntaRepository;
         this.factorRepository = factorRepository;
         this.opcionRespuestaRepository = opcionRespuestaRepository;
         this.preguntaMapper = preguntaMapper;
+        this.estrategiasTipoPregunta = estrategiasTipoPregunta;
     }
 
     // CU 20 paso 3: exige al menos un criterio; la búsqueda es "contiene"
@@ -126,25 +130,7 @@ public class PreguntaService {
         }
 
         // Validar ponderaciones (>= 0 y suma == 10)
-        List<ItemOpcionDTO> itemsDto = dto.opcionRespuesta().items();
-        double suma = 0.0;
-        Map<Long, Double> ponderacionesPorItemId = new HashMap<>();
-        for (ItemOpcionDTO itemDto : itemsDto) {
-            Double valor = itemDto.ponderacion();
-            if (valor == null || valor.isNaN() || valor.isInfinite() || valor < 0.0) {
-                throw new SolicitudInvalidaException(
-                        "Las ponderaciones deben sumar 10 puntos y ser mayores o iguales a 0.");
-            }
-            suma += valor;
-            if (itemDto.id() != null) {
-                ponderacionesPorItemId.put(itemDto.id(), valor);
-            }
-        }
-
-        if (Math.abs(suma - SUMA_PONDERACIONES_ESPERADA) > TOLERANCIA_PONDERACION) {
-            throw new SolicitudInvalidaException(
-                    "Las ponderaciones deben sumar 10 puntos y ser mayores o iguales a 0.");
-        }
+        Map<Long, Double> ponderacionesPorItemId = validarYExtraerPonderaciones(dto.opcionRespuesta().items());
 
         // Recuperar entidades asociadas
         Factor factor = factorRepository.findById(dto.factorId())
@@ -180,7 +166,11 @@ public class PreguntaService {
         pregunta.setEnunciado(enunciado);
         pregunta.setDescripcion(descripcion.isEmpty() ? null : descripcion);
         pregunta.setOpcionRespuesta(opcionRespuesta);
-        pregunta.setTipo(resolverTipoPregunta(dto.tipo(), opcionRespuesta));
+
+        EstrategiaTipoPregunta estrategia = resolverEstrategia(dto.tipo(), opcionRespuesta);
+        estrategia.validar(dto, opcionRespuesta, ponderacionesPorItemId);
+        pregunta.setTipo(estrategia.getTipo());
+
         pregunta.setEliminado(false);
 
         for (ItemOpcion item : opcionRespuesta.getItems()) {
@@ -283,7 +273,10 @@ public class PreguntaService {
         pregunta.setEnunciado(enunciado);
         pregunta.setDescripcion(descripcion.isEmpty() ? null : descripcion);
         pregunta.setOpcionRespuesta(opcionRespuesta);
-        pregunta.setTipo(resolverTipoPregunta(dto.tipo(), opcionRespuesta));
+
+        EstrategiaTipoPregunta estrategia = resolverEstrategia(dto.tipo(), opcionRespuesta);
+        estrategia.validar(dto, opcionRespuesta, ponderacionesPorItemId);
+        pregunta.setTipo(estrategia.getTipo());
 
         // Reemplazar ponderaciones respetando orphanRemoval = true
         pregunta.getPonderaciones().clear();
@@ -330,13 +323,19 @@ public class PreguntaService {
         preguntaRepository.delete(pregunta);
     }
 
-    private TipoPregunta resolverTipoPregunta(TipoPregunta tipoDto, OpcionRespuesta opcion) {
+    private EstrategiaTipoPregunta resolverEstrategia(TipoPregunta tipoDto, OpcionRespuesta opcion) {
         if (tipoDto != null) {
-            return tipoDto;
+            return estrategiasTipoPregunta.stream()
+                    .filter(e -> e.getTipo() == tipoDto)
+                    .findFirst()
+                    .orElseThrow(() -> new SolicitudInvalidaException(
+                            "No existe estrategia configurada para el tipo de pregunta: " + tipoDto));
         }
-        return opcion.getItems().size() == 2
-                ? TipoPregunta.VERDADERO_FALSO
-                : TipoPregunta.ESCALA;
+        return estrategiasTipoPregunta.stream()
+                .filter(e -> e.soportaPorDefecto(opcion))
+                .findFirst()
+                .orElseThrow(() -> new SolicitudInvalidaException(
+                        "No se pudo determinar un tipo de pregunta válido para la opción seleccionada."));
     }
 
     private String normalizar(String valor) {
