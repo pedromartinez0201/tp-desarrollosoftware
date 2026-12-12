@@ -1,0 +1,223 @@
+@startuml CU025_Evaluar_Candidato
+skinparam style strictuml
+skinparam sequenceMessageScale 0.95
+skinparam MaxMessageSize 250
+
+title Diagrama de Secuencia: CU025 - Evaluar a Candidato
+
+' ==========================================
+' PARTICIPANTES Y ROLES
+' ==========================================
+actor "Consultor" as actor
+boundary "PantallaEvaluarCandidatoUI" as UI <<boundary>>
+control "GestorEvaluaciones" as GestorEval <<gestor>>
+control "GestorPuesto" as GestorPuesto <<gestor>>
+entity "CandidatoDTO" as CandDTO <<DTO>>
+entity "ClaveCandidatoDTO" as ClaveDTO <<DTO>>
+entity "EvaluarCandidatoDTO" as EvalDTO <<DTO>>
+entity "Cuestionario" as Cuest <<entity>>
+control "CandidatosDAOSQL" as CandDAO <<DAO>>
+control "PuestoDAOSQL" as PuestoDAO <<DAO>>
+control "EvaluacionDAOSQL" as EvalDAO <<DAO>>
+control "CuestionarioDAOSQL" as CuestDAO <<DAO>>
+control "CandidatoMapper" as Mapper <<mapper>>
+
+' ==========================================
+' FLUJO DE INTERACCIÓN
+' ==========================================
+
+' Paso 1-3: Selección de opción y Búsqueda de candidatos
+actor -> UI : 1. Selecciona "Evaluar Candidatos"
+activate UI
+UI -->> actor : 2. Muestra Pantalla de Búsqueda de Candidatos (Filtros)
+
+actor -> UI : 3. Ingresa filtros (Apellido, Nombre, NroCandidato) y busca
+UI -> CandDTO : create(nombre, apellido, tipoDni, dni)
+activate CandDTO
+CandDTO -->> UI : dtoFiltro
+deactivate CandDTO
+
+UI -> GestorEval : buscarCandidatos(dtoFiltro)
+activate GestorEval
+GestorEval -> CandDAO : buscar(dtoFiltro)
+activate CandDAO
+CandDAO -->> GestorEval : List<Candidato>
+deactivate CandDAO
+
+GestorEval -> Mapper : mapToDTO(candidatosEncontrados)
+activate Mapper
+Mapper -->> GestorEval : List<CandidatoDTO>
+deactivate Mapper
+
+GestorEval -->> UI : List<CandidatoDTO>
+deactivate GestorEval
+
+UI -->> actor : Presenta grilla con candidatos encontrados
+
+' Paso 4-5: Selección y agregación a grilla de evaluación
+loop Mientras el actor agregue/quite candidatos
+    actor -> UI : 4. Selecciona candidato(s) y presiona "Agregar"
+    alt 4.A No se seleccionaron candidatos
+        UI -->> actor : 4.A.1 Muestra mensaje "Debe seleccionar uno o más candidatos"
+    else Candidatos seleccionados válidos
+        UI -> UI : 5. Agrega candidatos a grilla "Candidatos a Evaluar"
+    end
+
+    opt 5.A El actor quita candidatos de la grilla
+        actor -> UI : 5.A Selecciona candidatos y presiona "Quitar"
+        UI -> UI : 5.A.1 Remueve candidatos de la grilla "Candidatos a Evaluar"
+    end
+end
+
+' Paso 6: Siguiente y validación de cuestionarios activos/en proceso
+actor -> UI : 6. Presiona "Siguiente"
+UI -> GestorEval : buscarCandidatos(dtoSeleccionados)
+activate GestorEval
+
+GestorEval -> EvalDAO : buscarEvaluacionesPorCandidatos(dtoSeleccionados)
+activate EvalDAO
+EvalDAO -->> GestorEval : List<Cuestionario>
+deactivate EvalDAO
+
+loop Para cada Candidato
+    GestorEval -> Mapper : mapToDTO(candidato, cuestionarios)
+    activate Mapper
+    Mapper -->> GestorEval : candidatoDTO
+    deactivate Mapper
+end
+
+GestorEval -->> UI : List<CandidatoDTO> (con estado de cuestionarios)
+deactivate GestorEval
+
+alt 6.A Existen candidatos con cuestionarios activos o en proceso
+    UI -->> actor : 6.A.1 Muestra mensaje indicando quién/quiénes no pueden ser evaluados
+    UI -->> actor : 6.A.2 Retorna al paso 4
+else Todos los candidatos son elegibles
+    UI -->> actor : 7. Muestra Pantalla de Evaluación de Candidatos
+
+    ' Paso 8 (parte 1) - Carga automática de los desplegables Puesto - Empresa
+    UI -> GestorPuesto : buscar(codigo = null, nombre = null, empresa = null)
+    activate GestorPuesto
+    GestorPuesto -> PuestoDAO : buscarTodos()
+    activate PuestoDAO
+    PuestoDAO -->> GestorPuesto : List<Puesto>
+    deactivate PuestoDAO
+    GestorPuesto -->> UI : List<Puesto> (con Empresa, Competencias y Factores)
+    deactivate GestorPuesto
+
+    UI -->> actor : Carga automáticamente los desplegables Puesto - Empresa
+
+    ' Paso 8 (parte 2) - Selección de Puesto y validación de Competencias/Factores
+    actor -> UI : 8. Selecciona Función/Puesto y Empresa (de los desplegables ya cargados)
+
+    ' CORRECCIÓN 3: la validación 9.A SÍ debe consultar competencias, factores y preguntas
+    UI -> GestorPuesto : obtenerCompetenciasConFactores(codigoPuesto)
+    activate GestorPuesto
+    GestorPuesto -> PuestoDAO : buscarCompetenciasYFactores(codigoPuesto)
+    activate PuestoDAO
+    PuestoDAO -->> GestorPuesto : List<Competencia> (con Factores y Preguntas)
+    deactivate PuestoDAO
+    GestorPuesto -->> UI : List<CompetenciaDTO>
+    deactivate GestorPuesto
+
+    UI -> UI : evaluarFactoresEvaluables(competencias)
+
+    UI -->> actor : 9. Muestra lista de competencias y ponderaciones requeridas
+
+    alt 9.A Alguna competencia no posee al menos un factor evaluable
+        UI -->> actor : 9.A.1 Muestra nombres de competencias no evaluables
+        actor -> UI : 9.A.2 Presiona "Aceptar"
+        UI -->> actor : 9.A.3 Finaliza el CU y vuelve a Pantalla Principal
+    else Competencias y Factores válidos para evaluación
+        actor -> UI : 10. Presiona "Siguiente"
+
+        alt 10.A No seleccionó ninguna función
+            UI -->> actor : 10.A.1 Muestra mensaje "Debe seleccionar una función"
+            UI -->> actor : 10.A.2 Retorna al paso 8
+        else Función seleccionada correctamente
+            UI -->> actor : 11. Presenta lista de Candidatos a evaluar (Apellido, Nombre, TipoDoc, NroDoc, Clave)
+        end
+    end
+
+    ' Paso 12-13: Confirmación / Finalización de la Evaluación
+    alt 12.A El actor cancela
+        actor -> UI : 12.A Presiona "Cancelar"
+        UI -->> actor : 12.A.1 Retorna a Pantalla Principal
+        UI -->> actor : 12.A.2 Finaliza el CU
+    else El actor confirma la evaluación
+        actor -> UI : 12. Presiona "Finalizar"
+        UI -> GestorEval : evaluarCandidato(dtoSeleccionados)
+        activate GestorEval
+
+        loop Para cada candidato a evaluar
+            ' CORRECCIÓN 2: la clave se genera DENTRO del create del DTO
+            GestorEval -> ClaveDTO : create()
+            activate ClaveDTO
+            ClaveDTO -> ClaveDTO : generarClave(8 caracteres alfanuméricos)
+            ClaveDTO -->> GestorEval : claveCandidatoDTO
+            deactivate ClaveDTO
+
+            GestorEval -> EvalDTO : create(candidatoEvaluado, nombrePuesto, nombreEmpresa, claveCandidatoDTO)
+            activate EvalDTO
+            EvalDTO -->> GestorEval : evaluarCandidatoDTO
+            deactivate EvalDTO
+
+            GestorEval -> Cuest : create(claveCandidatoDTO, fechaCreacion, estado = ACTIVO)
+            activate Cuest
+            note right of Cuest
+                Todos los cuestionarios generados
+                en este ciclo usan el mismo modelo:
+                competencias, factores, preguntas
+                y opciones del puesto seleccionado.
+            end note
+            Cuest -->> GestorEval : nuevoCuestionario
+            deactivate Cuest
+
+            ' CORRECCIÓN 1: persistir el cuestionario activo generado
+            GestorEval -> CuestDAO : guardar(nuevoCuestionario)
+            activate CuestDAO
+            CuestDAO -->> GestorEval : idCuestionario / ok
+            deactivate CuestDAO
+
+            ' Persistencia de la evaluación asociada al candidato
+            GestorEval -> EvalDAO : guardar(evaluarCandidatoDTO)
+            activate EvalDAO
+            EvalDAO -->> GestorEval : ok
+            deactivate EvalDAO
+        end
+
+        GestorEval -->> UI : List<evaluarCandidatoDTO>
+        deactivate GestorEval
+
+        UI -->> actor : 13. Confirma guardado y solicita si desea exportar resultados
+    end
+
+    ' Paso 14-18: Exportación (CORRECCIÓN 4: es exportarResultados -> CSV, CU007)
+    alt 14.A El actor no desea exportar
+        actor -> UI : 14.A Selecciona "No exportar"
+        UI -->> actor : 14.A.1 Finaliza el Caso de Uso
+    else El actor desea exportar
+        actor -> UI : 14. Selecciona "Exportar resultados (CSV)"
+        UI -->> actor : 15. Presenta selector de carpeta del SO
+
+        alt 16.A El actor cancela la selección de carpeta
+            actor -> UI : 16.A Presiona "Cancelar"
+            UI -->> actor : 16.A.1 Regresa a la pregunta de exportación (paso 14)
+        else El actor selecciona carpeta válida
+            actor -> UI : 16. Selecciona carpeta y presiona "Guardar"
+            ' CU007: exportarResultados devuelve CSV
+            UI -> GestorEval : exportarResultados(filtros)
+            activate GestorEval
+            GestorEval -> EvalDAO : obtenerResultados(filtros)
+            activate EvalDAO
+            EvalDAO -->> GestorEval : List<Resultado>
+            deactivate EvalDAO
+            GestorEval -->> UI : FileCSV
+            deactivate GestorEval
+            UI -->> actor : 17-18. Guarda archivo CSV (aaaa-mm-dd-hh-mm-NombreFunción.csv) y retorna a Pantalla Principal
+        end
+    end
+end
+
+deactivate UI
+@enduml

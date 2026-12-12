@@ -1,0 +1,157 @@
+@startuml
+title Diagrama de Secuencia: CU028 - Emitir Orden de Mérito (Corregido)
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+
+actor Consultor
+boundary "<<boundary>>\nPantallaEmitirOrdenMeritoUI" as UI
+control "<<gestor>>\nGestorInformes" as GI
+entity "<<entity>>\nReporteOrdenMerito\n(GeneradorReporte)" as Reporte
+database "<<DAO>>\nPuestoDAO" as PuestoDAO
+database "<<DAO>>\nEvaluacionDAO" as EvalDAO
+database "<<DAO>>\nCuestionarioDAO" as CuestDAO
+database "<<DAO>>\nResultadoDAO" as ResDAO
+boundary "<<boundary>>\nImpresora" as Impresora
+
+' =====================================================================
+' INICIO DEL CASO DE USO (Pasos 1 y 2)
+' =====================================================================
+Consultor -> UI : 1. Selecciona "Orden de Méritos" del menú
+activate UI
+UI --> Consultor : 2. Muestra pantalla de búsqueda de puestos\n(Código, Nombre del Puesto, Empresa y botones Buscar / Cancelar)
+
+break [2.A El actor presiona el botón Cancelar]
+    Consultor -> UI : Presiona el botón Cancelar
+    UI --> Consultor : 2.A.1 Cierra la pantalla y retorna al menú principal
+end
+
+' =====================================================================
+' BÚSQUEDA Y SELECCIÓN DE PUESTO (Pasos 3 a 7)
+' =====================================================================
+loop [Mientras no se emita el orden de mérito para un puesto con evaluaciones]
+
+    alt [El actor ingresa al menos uno de los 3 filtros y presiona Buscar]
+        Consultor -> UI : 3. Ingresa criterios de búsqueda (al menos uno) y presiona Buscar
+        UI -> GI : buscarPuestos(codigo: String, nombre: String, empresa: String)
+        activate GI
+
+        GI -> PuestoDAO : buscarPorFiltros(codigo, nombre, empresa)
+        activate PuestoDAO
+        PuestoDAO --> GI : List<Puesto>
+        deactivate PuestoDAO
+
+        alt [No se encontraron puestos]
+            GI --> UI : List<PuestoDTO> (vacía)
+            deactivate GI
+            UI --> Consultor : Muestra aviso indicando que no existen puestos\npara los criterios ingresados
+
+        else [Se encontraron puestos]
+            activate GI
+            loop [Por cada Puesto en List<Puesto>]
+                GI -> EvalDAO : buscarPorPuesto(puestoId: Long)
+                activate EvalDAO
+                EvalDAO --> GI : List<Evaluacion>
+                deactivate EvalDAO
+                note right of GI
+                    Calcula cantidad de candidatos y
+                    evaluaciones completas del puesto
+                    y construye PuestoDTO.
+                end note
+            end
+
+            GI --> UI : List<PuestoDTO>
+            deactivate GI
+
+            UI --> Consultor : 4. Muestra grilla de puestos\n(Código, Nombre del puesto, Empresa,\nCandidatos, Evaluaciones Completas)
+
+            Consultor -> UI : 5. Selecciona un puesto y pulsa "Emitir el orden de mérito"
+
+            alt [6.A El puesto no posee evaluaciones]
+                UI --> Consultor : 6.A.1 Muestra mensaje indicando que el puesto no posee evaluaciones
+                note right of UI
+                    6.A.2 El flujo continúa en el paso 4
+                    (siguiente iteración del loop).
+                end note
+
+            else [El puesto posee evaluaciones]
+                UI --> Consultor : 6. Solicita seleccionar evaluación/es o la opción "TODAS"
+                Consultor -> UI : 6.1 Selecciona evaluación/es o "TODAS" y confirma
+
+                UI -> GI : emitirOrdenMerito(puestoId: Long, evaluacionIds: List<Long>)
+                activate GI
+
+                GI -> PuestoDAO : buscar(puestoId)
+                activate PuestoDAO
+                PuestoDAO --> GI : Puesto
+                deactivate PuestoDAO
+
+                GI -> CuestDAO : buscarPorEvaluaciones(evaluacionIds)
+                activate CuestDAO
+                CuestDAO --> GI : List<Cuestionario>
+                deactivate CuestDAO
+
+                loop [Por cada evaluacionId en evaluacionIds]
+                    GI -> ResDAO : buscarPorEvaluacion(evaluacionId)
+                    activate ResDAO
+                    ResDAO --> GI : List<Resultado>
+                    deactivate ResDAO
+                end
+
+                GI -> GI : procesarOrdenMerito(puesto, cuestionarios, resultados)
+                activate GI
+                note right of GI
+                    1. Filtra cuestionarios en estado COMPLETO que
+                       cumplen las ponderaciones mínimas del puesto
+                       y los ordena por puntaje obtenido.
+                    2. Incluye los completos que no alcanzan el mínimo.
+                    3. Agrupa el resto por EstadoCuestionario.
+                    4. Arma List<OrdenMeritoDTO>.
+                end note
+                deactivate GI
+
+                GI --> UI : List<OrdenMeritoDTO>
+                deactivate GI
+
+                UI --> Consultor : 7. Muestra listado del Orden de Mérito\n(Tipo y Nro Doc, Apellido, Nombre,\nPuntaje Obtenido, Datos Adicionales)
+
+                break [Orden de mérito emitido]
+                end
+            end
+        end
+
+    else [El actor no ingresa ningún filtro y presiona Buscar]
+        Consultor -> UI : Presiona Buscar sin ingresar criterios
+        UI --> Consultor : Muestra mensaje de error:\n"Debe ingresar al menos un criterio de búsqueda"
+    end
+end
+
+' =====================================================================
+' IMPRESIÓN DEL REPORTE (Pasos 8, 9 y 10)
+' =====================================================================
+Consultor -> UI : 8. Selecciona "Imprimir"
+UI -> GI : imprimirOrdenMerito(puestoId: Long, evaluacionIds: List<Long>)
+activate GI
+
+GI -> Reporte : generarReporte()
+activate Reporte
+Reporte --> GI : void
+deactivate Reporte
+
+GI -> Reporte : imprimirReporte()
+activate Reporte
+Reporte -> Impresora : 9. Envía listado de Orden de Mérito a la impresora
+activate Impresora
+Impresora --> Reporte : Confirmación de impresión
+deactivate Impresora
+Reporte --> GI : void
+deactivate Reporte
+
+GI --> UI : Reporte impreso correctamente
+deactivate GI
+
+UI --> Consultor : 10. Informa impresión exitosa y finaliza el CU
+deactivate UI
+
+@enduml

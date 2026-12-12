@@ -1,0 +1,236 @@
+@startuml CU026_Completar_Cuestionario
+skinparam style strictuml
+skinparam sequenceMessageScale 0.95
+skinparam MaxMessageSize 250
+
+title Diagrama de Secuencia: CU026 - Completar Cuestionario
+
+' ==========================================
+' PARTICIPANTES Y ROLES
+' ==========================================
+actor "Candidato" as actor
+boundary "PantallaCuestionarioUI" as UI <<boundary>>
+control "GestorEvaluaciones" as GestorEval <<gestor>>
+control "CuestionarioMapper" as CuestMapper <<mapper>>
+control "PreguntaMapper" as PregMapper <<mapper>>
+control "EvaluacionDAOSQL" as EvalDAO <<DAO>>
+control "PuestoDAOSQL" as PuestoDAO <<DAO>>
+control "PreguntaDAOSQL" as PregDAO <<DAO>>
+control "ConfiguracionDAOSQL" as ConfigDAO <<DAO>>
+entity "Cuestionario" as Cuest <<entity>>
+entity "BloqueCuestionario" as Bloque <<entity>>
+entity "Resultado" as Result <<entity>>
+
+' ==========================================
+' FLUJO DE INTERACCIÓN
+' ==========================================
+
+' Paso 1: Ingreso al cuestionario y validación de accesos / tiempos
+actor -> UI : 1. Ingresa al cuestionario asignado
+activate UI
+UI -> GestorEval : consultarCuestionario(cuestionarioId)
+activate GestorEval
+GestorEval -> EvalDAO : buscar(cuestionarioId)
+activate EvalDAO
+EvalDAO -->> GestorEval : Cuestionario
+deactivate EvalDAO
+
+GestorEval -> GestorEval : verificarAccesosYTiempos(cuestionario)
+
+alt Superó la cantidad máxima de accesos o el tiempo máximo para completar (1.A)
+    GestorEval -> Cuest : actualizarEstado(INCOMPLETO, fechaHoraActual)
+    activate Cuest
+    Cuest -->> GestorEval
+    deactivate Cuest
+    GestorEval -> EvalDAO : actualizar(cuestionario)
+    activate EvalDAO
+    EvalDAO -->> GestorEval : Cuestionario
+    deactivate EvalDAO
+else Superó el tiempo máximo permitido en estado ACTIVO (1.B)
+    GestorEval -> Cuest : actualizarEstado(SIN_CONTESTAR, fechaHoraActual)
+    activate Cuest
+    Cuest -->> GestorEval
+    deactivate Cuest
+    GestorEval -> EvalDAO : actualizar(cuestionario)
+    activate EvalDAO
+    EvalDAO -->> GestorEval : Cuestionario
+    deactivate EvalDAO
+end
+
+GestorEval -> CuestMapper : mapToDTO(cuestionario)
+activate CuestMapper
+CuestMapper -->> GestorEval : CuestionarioDTO
+deactivate CuestMapper
+GestorEval -->> UI : CuestionarioDTO
+deactivate GestorEval
+
+break 1.A El cuestionario quedó en estado INCOMPLETO
+    UI -->> actor : 1.A.2 Avisa que superó el tiempo máximo / la cantidad máxima de accesos
+    UI -->> actor : 1.A.3 Emite una suave alerta auditiva
+    UI -->> actor : 1.A.4 Finaliza el CU
+end
+
+break 1.B El cuestionario quedó en estado SIN_CONTESTAR
+    UI -->> actor : 1.B.2 Avisa que superó el tiempo máximo en estado activo
+    UI -->> actor : 1.B.3 Emite una suave alerta auditiva
+    UI -->> actor : 1.B.4 Finaliza el CU
+end
+
+alt 1.C El actor ya había ingresado (estado EN_PROCESO)
+    ' iniciarCuestionario: si el cuestionario está EN_PROCESO recupera el bloque pendiente;
+    ' si está ACTIVO lo genera (paso 3).
+    UI -> GestorEval : iniciarCuestionario(cuestionarioId)
+    activate GestorEval
+    GestorEval -> EvalDAO : buscarBloquePendiente(cuestionarioId)
+    activate EvalDAO
+    EvalDAO -->> GestorEval : BloqueCuestionario
+    deactivate EvalDAO
+    GestorEval -> PregMapper : mapToDTO(preguntasDelBloque)
+    activate PregMapper
+    PregMapper -->> GestorEval : List<PreguntaDTO>
+    deactivate PregMapper
+    GestorEval -->> UI : List<PreguntaDTO>
+    deactivate GestorEval
+    UI -->> actor : 1.C.1 Presenta el wizard posicionado en el bloque sin responder
+    UI -->> actor : 1.C.2 El CU continúa en el paso 5
+else Estado ACTIVO (primer ingreso)
+    ' Carga automática de las instrucciones al abrir la pantalla
+    UI -> GestorEval : obtenerInstrucciones()
+    activate GestorEval
+    GestorEval -> ConfigDAO : obtenerInstrucciones()
+    activate ConfigDAO
+    ConfigDAO -->> GestorEval : String
+    deactivate ConfigDAO
+    GestorEval -->> UI : String instrucciones
+    deactivate GestorEval
+
+    UI -->> actor : 1. Presenta pantalla "Cuestionario - Instrucciones" con botones Aceptar y Cancelar
+
+    break 2.A El actor presiona "Cancelar"
+        actor -> UI : 2.A Presiona "Cancelar"
+        UI -->> actor : 2.A.1 El CU termina
+    end
+
+    actor -> UI : 2. Lee las instrucciones y presiona "Aceptar"
+
+    ' Paso 3: Generación del cuestionario
+    UI -> GestorEval : iniciarCuestionario(cuestionarioId)
+    activate GestorEval
+
+    GestorEval -> PuestoDAO : buscar(puestoId)
+    activate PuestoDAO
+    PuestoDAO -->> GestorEval : Puesto (con Competencias y Factores)
+    deactivate PuestoDAO
+
+    loop Para cada factor de cada competencia a evaluar
+        GestorEval -> PregDAO : buscarPorFactor(factorId)
+        activate PregDAO
+        PregDAO -->> GestorEval : List<Pregunta> (con OpcionRespuesta)
+        deactivate PregDAO
+    end
+
+    GestorEval -> GestorEval : selecciona al azar 2 preguntas por factor (solo factores con al menos 2 preguntas), las mezcla y las ordena
+    note right of GestorEval
+        Las competencias sin factores con al menos
+        2 preguntas no pueden ser evaluadas.
+    end note
+
+    loop Para cada grupo de cantidadPreguntasPorBloque preguntas
+        GestorEval -> Bloque : create(numero, preguntas)
+        activate Bloque
+        Bloque -->> GestorEval : bloqueCuestionario
+        deactivate Bloque
+    end
+
+    GestorEval -> Cuest : iniciar(bloques, fechaInicio = fechaHoraActual, estado = EN_PROCESO)
+    activate Cuest
+    Cuest -->> GestorEval
+    deactivate Cuest
+
+    GestorEval -> EvalDAO : actualizar(cuestionario)
+    activate EvalDAO
+    EvalDAO -->> GestorEval : Cuestionario
+    deactivate EvalDAO
+
+    GestorEval -> PregMapper : mapToDTO(preguntasDelPrimerBloque)
+    activate PregMapper
+    PregMapper -->> GestorEval : List<PreguntaDTO>
+    deactivate PregMapper
+    GestorEval -->> UI : List<PreguntaDTO>
+    deactivate GestorEval
+
+    UI -->> actor : 4. Presenta la pantalla de Cuestionario (wizard) en el primer bloque sin responder
+end
+
+' Pasos 5-8: Respuesta de bloques del wizard
+loop Mientras existan bloques sin responder
+    actor -> UI : 5. Contesta las preguntas del bloque y presiona "Siguiente" (o "Finalizar" si es el último paso)
+    UI -> UI : 6. Valida que se hayan respondido todas las preguntas del bloque
+
+    alt 6.A El actor no respondió todas las preguntas
+        UI -->> actor : 6.A.1 Muestra mensaje de error indicando las preguntas sin responder
+        UI -->> actor : 6.A.2 Emite una suave alerta auditiva
+        UI -->> actor : 6.A.3 Vuelve al paso 5 manteniendo el bloque y las respuestas ya cargadas
+    else Todas las preguntas respondidas
+        UI -> GestorEval : completarCuestionario(cuestionarioId, bloqueId, respuestas)
+        activate GestorEval
+
+        ' Paso 7: Guarda el bloque contestado
+        GestorEval -> Bloque : marcarCompletado(respuestas)
+        activate Bloque
+        Bloque -->> GestorEval
+        deactivate Bloque
+        GestorEval -> EvalDAO : actualizar(cuestionario)
+        activate EvalDAO
+        EvalDAO -->> GestorEval : Cuestionario
+        deactivate EvalDAO
+
+        opt 8. Era el último bloque del wizard: calcula y guarda los resultados
+            loop Por cada competencia evaluada
+                loop Por cada factor de la competencia
+                    GestorEval -> GestorEval : totalFactor = suma(puntajes de opciones seleccionadas) / 2
+                end
+                GestorEval -> GestorEval : totalCompetencia = suma(totalesFactor) / cantidad de factores evaluados
+                GestorEval -> Result : create(puntajeObtenido = totalCompetencia, puntajeRequerido, fechaCalculo)
+                activate Result
+                Result -->> GestorEval : resultado
+                deactivate Result
+            end
+
+            GestorEval -> Cuest : actualizarEstado(COMPLETO)
+            activate Cuest
+            Cuest -->> GestorEval
+            deactivate Cuest
+            GestorEval -> EvalDAO : actualizar(cuestionario)
+            activate EvalDAO
+            EvalDAO -->> GestorEval : Cuestionario (con Resultados)
+            deactivate EvalDAO
+        end
+
+        GestorEval -->> UI : void
+        deactivate GestorEval
+
+        alt 8. Era el último paso del wizard
+            UI -->> actor : 8. Muestra mensaje "Cuestionario completado con éxito"
+            UI -->> actor : 9. El CU termina
+        else 8.A Existen más bloques de preguntas
+            UI -> GestorEval : iniciarCuestionario(cuestionarioId)
+            activate GestorEval
+            GestorEval -> EvalDAO : buscarBloquePendiente(cuestionarioId)
+            activate EvalDAO
+            EvalDAO -->> GestorEval : BloqueCuestionario
+            deactivate EvalDAO
+            GestorEval -> PregMapper : mapToDTO(preguntasDelBloque)
+            activate PregMapper
+            PregMapper -->> GestorEval : List<PreguntaDTO>
+            deactivate PregMapper
+            GestorEval -->> UI : List<PreguntaDTO>
+            deactivate GestorEval
+            UI -->> actor : 8.A.1 Presenta la siguiente pantalla del wizard con un nuevo bloque de preguntas
+            UI -->> actor : 8.A.2 El CU continúa en el paso 5
+        end
+    end
+end
+
+deactivate UI
+@enduml

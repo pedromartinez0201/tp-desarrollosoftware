@@ -1,0 +1,78 @@
+@startuml
+title Diagrama de Secuencia: CU023 - Dar de baja una Pregunta
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+
+actor Consultor
+boundary "PantallaBajaPreguntaUI" as UI <<boundary>>
+control "GestorPregunta" as GP <<gestor>>
+entity "Pregunta" as P <<entity>>
+entity "RegistroAuditoria" as RA <<entity>>
+entity "PreguntaDAOSQL" as PDAO <<DAO>>
+entity "AuditoriaDAOSQL" as ADAO <<DAO>>
+
+note over Consultor, UI
+  Precondición: El Consultor seleccionó una pregunta
+  en la grilla del CU020 (flujo de extensión 5.B).
+end note
+
+Consultor -> UI : 1. Presiona el botón "Eliminar" (pregunta seleccionada)
+activate UI
+
+UI --> Consultor : 2. Presenta el mensaje "Los datos de la pregunta <Nombre Pregunta>\nserán eliminados del sistema" y botones "ELIMINAR" y "CANCELAR"
+
+alt 3.A El actor presiona el botón "CANCELAR"
+    Consultor -> UI : 3.A. Presiona el botón "CANCELAR"
+    note right of UI
+      3.A.1 No se realizan cambios en el sistema.
+      El CU023 termina y retorna al CU020.
+    end note
+    UI --> Consultor : Cierra el cuadro de confirmación
+
+else El actor presiona el botón "ELIMINAR"
+    Consultor -> UI : 3. Presiona el botón "ELIMINAR"
+    UI -> GP : darBaja(id: Long)
+    activate GP
+
+    GP -> PDAO : buscar(id: Long)
+    activate PDAO
+    PDAO --> GP : Pregunta
+    deactivate PDAO
+
+    GP -> P : setEliminado(true)
+    activate P
+    P --> GP : void
+    deactivate P
+
+    GP -> PDAO : eliminar(id: Long)
+    activate PDAO
+    note right of PDAO
+      Baja lógica en base de datos:
+      UPDATE pregunta SET eliminado = true
+    end note
+    PDAO --> GP : void
+    deactivate PDAO
+
+    create RA
+    GP -> RA : <<create>> RegistroAuditoria(accion, entidad, entidadId, usuario, fechaHora)
+
+    GP -> ADAO : guardar(registro: RegistroAuditoria)
+    activate ADAO
+    ADAO --> GP : RegistroAuditoria
+    deactivate ADAO
+
+    GP --> UI : true
+    deactivate GP
+
+    UI --> Consultor : Presenta el cartel: "Los datos de la pregunta <Nombre Pregunta>\nhan sido eliminados del sistema."
+    Consultor -> UI : 4. Presiona cualquier tecla (acepta el aviso)
+    note right of UI
+      5. El CU023 termina y retorna al CU020
+      (donde se actualiza la grilla de preguntas).
+    end note
+    UI --> Consultor : Cierra el cartel y retorna al CU020
+end
+
+deactivate UI
+@enduml

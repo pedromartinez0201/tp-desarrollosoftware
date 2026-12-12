@@ -1,0 +1,116 @@
+@startuml
+title Diagrama de Secuencia: CU020 - Gestionar Preguntas
+
+actor "Consultor" as actor
+boundary "PantallaGestionarPreguntaUI" as wframe <<boundary>>
+control "GestorPregunta" as gestorP <<gestor>>
+control "PreguntaDAO" as pregDAO <<DAO>>
+
+
+actor -> wframe : 1. El Actor selecciona la pantalla de preguntas
+activate wframe
+
+wframe -->> actor : 2. Se muestra la pantalla con los filtros de busqueda (Competencia, Factor, Nombre de Pregunta) y creacion de preguntas
+
+loop Mientras el actor no presione Salir
+    loop Sale del loop cuando presiona Buscar
+        alt El actor ingresa al menos uno de los 3 datos solicitados y presiona en Buscar
+            actor -> wframe : 3. Ingresa al menos uno de los 3 datos solicitados y presiona en Buscar
+
+            wframe -> gestorP : buscar(competenciaId, factorId, nombrePregunta)
+            activate gestorP
+
+            gestorP -> pregDAO : buscarPorFiltros(competenciaId, factorId, nombrePregunta)
+            activate pregDAO
+            pregDAO -->> gestorP : List<Pregunta>
+            deactivate pregDAO
+
+            gestorP -> gestorP : convertirADTO(List<Pregunta>)
+            gestorP -->> wframe : List<PreguntaDTO>
+            deactivate gestorP
+        else El actor no ingresa ningun dato
+            actor -> wframe : Presiona Buscar sin ningun dato en el filtro
+
+            wframe -> wframe : Mensaje de error: "Debe ingresar al menos un dato para realizar una busqueda."
+        else 3.A El actor presiona el boton Nuevo
+            actor -> wframe : El actor presiona el boton Nuevo sin realizar una busqueda
+            wframe -> gestorP : darAlta(dto: PreguntaDTO)
+            activate gestorP
+            note right of gestorP : << invoca al "CU021 - Dar de alta Pregunta" >>
+            gestorP -->> wframe : actualizarGrilla(List<PreguntaDTO>)
+            deactivate gestorP
+
+            wframe -> gestorP : buscar(competenciaId, factorId, nombrePregunta)
+            activate gestorP
+
+            gestorP -> pregDAO : buscarPorFiltros(competenciaId, factorId, nombrePregunta)
+            activate pregDAO
+            pregDAO -->> gestorP : List<Pregunta>
+            deactivate pregDAO
+
+            gestorP -> gestorP : convertirADTO(List<Pregunta>)
+            gestorP -->> wframe : List<PreguntaDTO>
+            deactivate gestorP
+
+            wframe -->> actor : Retorna a la pantalla de Busqueda
+        end
+    end
+
+    wframe -->> actor : 4. Muestra una grilla con List<PreguntaDTO>
+
+    loop Mientras el actor seleccione preguntas para Modificar o Eliminar
+        actor -> wframe : 5. El actor selecciona una pregunta
+
+        alt 5.A El actor presiona el boton Modificar
+            actor -> wframe : Actor presiona Modificar
+            wframe -> gestorP : modificar(id: Long, dto: PreguntaDTO)
+            activate gestorP
+            note right of gestorP : << invoca al "CU022 - Modificar una Pregunta" >>
+            gestorP -->> wframe : actualizarGrilla(List<PreguntaDTO>)
+            deactivate gestorP
+                  
+            wframe -> gestorP : buscar(competenciaId, factorId, nombrePregunta)
+            activate gestorP
+
+            gestorP -> pregDAO : buscarPorFiltros(competenciaId, factorId, nombrePregunta)
+            activate pregDAO
+            pregDAO -->> gestorP : List<Pregunta>
+            deactivate pregDAO
+
+            gestorP -> gestorP : convertirADTO(List<Pregunta>)
+            gestorP -->> wframe : List<PreguntaDTO>
+            deactivate gestorP
+
+            wframe -->> actor : Retorna a la pantalla con la grilla de preguntas
+
+        else 5.B El actor presiona el boton Eliminar
+            actor -> wframe : Actor presiona Eliminar
+            wframe -> gestorP : darBaja(id: Long)
+            activate gestorP
+            note right of gestorP : << invoca al "CU023 - Dar de baja Pregunta" >>
+            gestorP -->> wframe : actualizarGrilla(List<PreguntaDTO>)
+            deactivate gestorP
+            
+            wframe -> gestorP : buscar(competenciaId, factorId, nombrePregunta)
+            activate gestorP
+
+            gestorP -> pregDAO : buscarPorFiltros(competenciaId, factorId, nombrePregunta)
+            activate pregDAO
+            pregDAO -->> gestorP : List<Pregunta>
+            deactivate pregDAO
+
+            gestorP -> gestorP : convertirADTO(List<Pregunta>)
+            gestorP -->> wframe : List<PreguntaDTO>
+            deactivate gestorP
+
+            wframe -->> actor : Retorna a la pantalla con la grilla de preguntas
+        end
+    end
+    
+    break El actor puede salir cuando lo desee presionando el boton Salir
+        wframe -->> actor : El actor presiona el boton Salir
+        deactivate wframe
+        destroy wframe
+    end
+end
+@enduml

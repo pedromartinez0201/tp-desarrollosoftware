@@ -1,9 +1,10 @@
 package ar.utn.frsf.disenio.capital_humano.model;
 
-import jakarta.persistence.*;
-import lombok.*;
-import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.*;
 
 @Entity
 @Table(name = "puestos")
@@ -20,6 +21,9 @@ public class Puesto {
     @Column(nullable = false)
     private String nombre;
 
+    @Column(length = 500)
+    private String descripcion;
+
     @Column(nullable = false)
     private String empresa;
 
@@ -29,5 +33,15 @@ public class Puesto {
     // Relación con las competencias del puesto a través de la tabla intermedia
     @OneToMany(mappedBy = "puesto", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
-    private List<PuestoCompetencia> competenciasPuesto;
+    @Builder.Default
+    private List<PuestoCompetencia> competenciasPuesto = new ArrayList<>();
+
+    public void agregarCompetenciaRequerida(Competencia competencia, Integer ponderacion) {
+        PuestoCompetencia pc = PuestoCompetencia.builder()
+                .puesto(this)
+                .competencia(competencia)
+                .ponderacion(ponderacion)
+                .build();
+        competenciasPuesto.add(pc);
+    }
 }

@@ -5,10 +5,13 @@ import ar.utn.frsf.disenio.capital_humano.dto.PuestoDTO;
 import ar.utn.frsf.disenio.capital_humano.service.PuestoService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,6 +30,13 @@ public class PuestoController {
                                                          @RequestParam(required = false) String nombre,
                                                          @RequestParam(required = false) String empresa) {
         return ResponseEntity.ok(puestoService.buscar(codigo, nombre, empresa));
+    }
+
+    /** CU009 - Dar de alta Puesto o función. */
+    @PostMapping
+    public ResponseEntity<PuestoDTO> darAltaPuesto(@RequestBody PuestoDTO dto) {
+        PuestoDTO creado = puestoService.darAlta(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
     }
 
     @GetMapping("/{id}/competencias")

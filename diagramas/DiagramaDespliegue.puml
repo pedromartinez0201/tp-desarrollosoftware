@@ -1,0 +1,93 @@
+@startuml Diagrama_Despliegue_CapitalHumano
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam nodesep 60
+skinparam ranksep 80
+skinparam node {
+    BackgroundColor<<device>> #F5F5F5
+    BorderColor<<device>> #424242
+}
+
+title Diagrama de Despliegue: Sistema de Evaluación de Candidatos - Capit@l Humano
+
+' ==========================================================
+' SISTEMAS Y SERVICIOS EXTERNOS (IZQUIERDA / DERECHA)
+' ==========================================================
+node "Sistema de Gestión de Candidatos y CV\n(sistema existente de la consultora)" as SistCV <<external system>>
+cloud "Servicio de IA externo\n(API Claude / Gemini)" as SrvIA <<external service>>
+node "Servidor LDAP\n(Directorio de la organización)" as LDAP <<device>> {
+    artifact "Directorio de usuarios Consultores" as DirLDAP <<LDAP directory>>
+}
+
+' ==========================================================
+' CAPA CLIENTE
+' ==========================================================
+node "Estación de Trabajo del Consultor" as ClienteConsultor <<device>> {
+    node "Navegador Web\n(Chrome / Edge / Firefox)" as NavConsultor <<execution environment>> #E3F2FD {
+        component "Interfaz Web\n(Pantallas UI)" as UIConsultor
+    }
+    artifact "Archivos CSV / XLS\n(importar candidatos,\nexportar resultados y claves)" as ArchivosLocales <<file>>
+}
+
+node "Equipo del Candidato\n(PC personal u oficinas de la consultora)" as ClienteCandidato <<device>> {
+    node "Navegador Web\n(Chrome / Edge / Firefox)" as NavCandidato <<execution environment>> #E3F2FD {
+        component "Interfaz Web\n(Pantallas UI - Cuestionario)" as UICandidato
+    }
+}
+
+node "Impresora" as Impresora <<device>>
+
+' ==========================================================
+' CAPA DE APLICACIÓN
+' ==========================================================
+node "Servidor de Aplicaciones" as SrvApp <<device>> {
+    node "Docker Engine" as ContenedoresDocker <<execution environment>> {
+        node "Contenedor Frontend" as NodeFE <<execution environment>> #E8F5E9 {
+            artifact "capitalhumano-frontend\n(recursos estáticos HTML/JS/CSS)" as UIFrontend <<executable>>
+        }
+        node "Contenedor Backend" as NodeBE <<execution environment>> #E8F5E9 {
+            artifact "capitalhumano-backend.jar\n(JVM 25 + Tomcat Embebido)" as JarBackend <<executable>>
+        }
+    }
+}
+
+note left of SrvApp
+Docker aísla los entornos de ejecución.
+El backend expone la API REST consumida
+por las interfaces del Frontend.
+end note
+
+' ==========================================================
+' CAPA DE PERSISTENCIA
+' ==========================================================
+node "Servidor de Base de Datos" as SrvBD <<device>> {
+    node "Motor de BD Relacional\n(PostgreSQL)" as DBMS <<execution environment>> #FFF3E0 {
+        database "BD capitalhumano\n(candidatos, puestos, competencias, factores,\npreguntas, cuestionarios, resultados,\nauditoría, configuración)" as BD
+    }
+}
+
+' ==========================================================
+' ENLACES DE COMUNICACIÓN FÍSICA Y DE RED
+' ==========================================================
+' Clientes a Servidor de Aplicaciones
+ClienteConsultor -down-> SrvApp : <<HTTPS>> 443\nHTML / REST-JSON
+ClienteCandidato -down-> SrvApp : <<HTTPS>> 443\nHTML / REST-JSON
+
+' Periféricos y Sistemas Locales del Consultor
+ClienteConsultor -up-> Impresora : <<impresión>>\nUSB / red local
+ClienteConsultor -left-> SistCV : <<transferencia de archivos>>\nCSV (manual)
+
+' Servidor de Aplicaciones a Persistencia
+SrvApp -down-> SrvBD : <<JDBC / TCP-IP>> 5432
+
+' Servidor de Aplicaciones a Servicios Externos
+SrvApp -right-> LDAP : <<LDAP / LDAPS>> 389 / 636
+SrvApp -right-> SrvIA : <<HTTPS>> 443\nREST-JSON vía Internet
+
+legend bottom right
+Arquitectura web de 3 capas con contenedores Docker:
+Cliente - Servidor de Aplicaciones - Servidor de Base de Datos.
+Sistemas externos: LDAP (autenticación), API de IA y Sistema de CV.
+endlegend
+
+@enduml

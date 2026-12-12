@@ -26,6 +26,13 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["CONSULTOR"],
   },
   {
+    href: "/puestos",
+    label: "Gestionar Puestos",
+    codigo: "CU008",
+    description: "Buscar, crear, modificar o eliminar puestos (o funciones) del sistema.",
+    roles: ["CONSULTOR"],
+  },
+  {
     href: "/competencias/nueva",
     label: "Dar de alta Competencia",
     codigo: "CU013",
