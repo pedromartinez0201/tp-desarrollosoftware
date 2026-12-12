@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
-import Navbar from "./components/Navbar";
 import "./globals.css";
 import { SessionProvider } from "./context/SessionContext";
-import NavbarCondicional from "./components/NavbarCondicional";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -29,7 +27,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
         <SessionProvider>
-          <NavbarCondicional />
           {children}
         </SessionProvider>
       </body>

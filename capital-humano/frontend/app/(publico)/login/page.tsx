@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import LoginAcceso from "../components/LoginAcceso";
-import { useSession } from "../context/SessionContext";
-import type { AuthResponse } from "../types/auth";
+import LoginAcceso from "@/app/components/LoginAcceso";
+import { useSession } from "@/app/context/SessionContext";
+import type { AuthResponse } from "@/app/types/auth";
 
 export default function LoginPage() {
   const router = useRouter();

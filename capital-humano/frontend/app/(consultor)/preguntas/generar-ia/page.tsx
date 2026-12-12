@@ -1,4 +1,4 @@
-import ProximamenteCU from "../../components/ProximamenteCU";
+import ProximamenteCU from "@/app/components/ProximamenteCU";
 
 // En Next.js 15+ params es una Promise
 export default async function GenerarPreguntaIAPage({
