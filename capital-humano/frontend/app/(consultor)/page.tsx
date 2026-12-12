@@ -1,41 +1,61 @@
 "use client";
 
 import Link from "next/link";
+import Icono from "@/app/components/iconos";
 import RoleGuard from "@/app/components/RoleGuard";
+import { gruposParaRol } from "@/app/config/navigation";
 import { useSession } from "@/app/context/SessionContext";
-import { NAV_ITEMS } from "@/app/config/navigation";
 
+/** Menú principal del consultor: saludo y tarjetas de acciones generadas desde navigation.ts. */
 export default function HomePage() {
   const { sesion } = useSession();
-
-  const casosDeUso = NAV_ITEMS.filter((item) => {
-      if (!item.codigo) return false;
-      if (!item.roles || item.roles.length === 0) return true;
-      return sesion ? item.roles.includes(sesion.rol) : false;
-  });
+  const grupos = gruposParaRol(sesion?.rol).filter((grupo) => grupo.id !== "inicio");
 
   return (
     <RoleGuard allowedRoles={["CONSULTOR"]}>
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">C@pital Humano</h1>
-      <p className="mt-1 text-sm text-slate-500">Menú principal del sistema</p>
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
+        <p className="text-sm font-medium text-primario">Hola, {sesion?.nombre}</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-texto">
+          Le damos la bienvenida a C@pital Humano
+        </h1>
+        <p className="mt-1.5 text-sm text-texto-suave">Seleccione una opción para comenzar.</p>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        {casosDeUso.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-500 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-          >
-            <span className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-              {item.codigo}
-            </span>
-            <h2 className="mt-1 text-base font-semibold text-slate-900">{item.label}</h2>
-            <p className="mt-1 text-sm text-slate-500">{item.description}</p>
-          </Link>
+        {grupos.map((grupo) => (
+          <section key={grupo.id} aria-labelledby={`grupo-${grupo.id}`} className="mt-8">
+            <h2
+              id={`grupo-${grupo.id}`}
+              className="text-xs font-semibold uppercase tracking-wider text-texto-tenue"
+            >
+              {grupo.titulo}
+            </h2>
+            <ul className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {grupo.items.map((item) => (
+                <li
+                  key={item.href}
+                  className="group relative flex flex-col rounded-2xl border border-borde bg-superficie p-5 shadow-sm transition hover:border-primario/40 hover:shadow-md focus-within:ring-2 focus-within:ring-primario"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primario-suave text-primario">
+                    <Icono nombre={item.icono} />
+                  </span>
+                  <h3 className="mt-4 text-base font-semibold text-texto">{item.label}</h3>
+                  <p className="mt-1 flex-1 text-sm text-texto-suave">{item.description}</p>
+                  <Link
+                    href={item.href}
+                    aria-label={`Comenzar: ${item.label}`}
+                    className="mt-5 inline-flex items-center gap-1.5 self-start rounded-lg bg-primario px-3.5 py-2 text-sm font-medium text-white shadow-sm transition-colors after:absolute after:inset-0 after:rounded-2xl focus:outline-none group-hover:bg-primario-hover"
+                  >
+                    Comenzar
+                    <Icono
+                      nombre="flechaDerecha"
+                      className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </div>
-    </main>
-  </RoleGuard>
-);
+      </main>
+    </RoleGuard>
+  );
 }
