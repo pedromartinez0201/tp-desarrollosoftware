@@ -15,6 +15,14 @@ import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+
+/**
+ * Servicio que implementa las reglas de negocio y validaciones para el alta
+ * y consulta de Opciones de Respuesta (CU 029).
+ *
+ * @author Daniela Diaz
+ * @version 1.0
+ */
 @Service
 @Transactional(readOnly = true)
 public class OpcionRespuestaService {
@@ -36,7 +44,13 @@ public class OpcionRespuestaService {
         );
     }
 
-    // CU024: Búsqueda por nombre ("contiene"); si está vacío retorna todas las activas
+    /**
+     * Busca opciones de respuesta activas cuyo nombre contenga el filtro indicado (CU 024).
+     * Si el filtro está vacío o es nulo, retorna todas las opciones de respuesta activas.
+     *
+     * @param nombre texto opcional para filtrar las opciones de respuesta por nombre.
+     * @return lista de {@link OpcionRespuestaDTO} que coinciden con el criterio de búsqueda.
+     */
     public List<OpcionRespuestaDTO> buscar(String nombre) {
         String filtro = TextoUtil.normalizar(nombre);
         List<OpcionRespuesta> resultados = filtro.isEmpty()
@@ -46,7 +60,17 @@ public class OpcionRespuestaService {
         return opcionRespuestaMapper.mapToDTO(resultados);
     }
 
-    // CU029: Dar de alta Opción de Respuesta
+    /**
+     * Valida las reglas de negocio del CU 029 (campos obligatorios, unicidad de nombre,
+     * orden consecutivo desde 1 y descripciones únicas), normaliza los literales a mayúsculas
+     * y registra una nueva opción de respuesta con sus ítems.
+     *
+     * @param dto datos de la opción de respuesta y su lista de ítems a dar de alta.
+     * @return {@link OpcionRespuestaDTO} correspondiente a la opción de respuesta persistida.
+     * @throws SolicitudInvalidaException si el DTO es nulo, faltan campos obligatorios (Flujo 2.A),
+     *         el orden no es consecutivo (Flujo 2.C) o hay descripciones repetidas (Flujo 2.D).
+     * @throws ConflictoException si ya existe una opción de respuesta activa con el mismo nombre (Flujo 2.B).
+     */
     @Transactional
     public OpcionRespuestaDTO darAlta(OpcionRespuestaDTO dto) {
         if (dto == null) {
@@ -81,6 +105,13 @@ public class OpcionRespuestaService {
         return opcionRespuestaMapper.mapToDTO(guardada);
     }
 
+    /**
+     * Verifica que los campos obligatorios de la opción de respuesta y de cada ítem
+     * estén completos, acumulando todas las omisiones detectadas (Flujo Alternativo 2.A).
+     *
+     * @param dto datos de la opción de respuesta a validar.
+     * @throws SolicitudInvalidaException si uno o más campos obligatorios fueron omitidos.
+     */
     private void validarCamposObligatorios(OpcionRespuestaDTO dto) {
         List<String> faltantes = new ArrayList<>();
 
@@ -112,6 +143,13 @@ public class OpcionRespuestaService {
         }
     }
 
+    /**
+     * Verifica que los números de orden de visualización de los ítems formen una secuencia
+     * consecutiva comenzando en 1 (1, 2, ..., N) sin saltos ni repetidos (Flujo Alternativo 2.C).
+     *
+     * @param items lista de ítems de la opción de respuesta a verificar.
+     * @throws SolicitudInvalidaException si el orden de visualización no es consecutivo desde 1.
+     */
     private void validarOrdenConsecutivo(List<ItemOpcionDTO> items) {
         List<Integer> ordenesOrdenados = items.stream()
                 .map(ItemOpcionDTO::orden)
@@ -128,6 +166,13 @@ public class OpcionRespuestaService {
         }
     }
 
+    /**
+     * Verifica que no existan ítems con la misma descripción dentro de la misma
+     * opción de respuesta, ignorando mayúsculas y espacios extremos (Flujo Alternativo 2.D).
+     *
+     * @param items lista de ítems de la opción de respuesta a verificar.
+     * @throws SolicitudInvalidaException si existe al menos una descripción repetida en la lista.
+     */
     private void validarDescripcionesUnicas(List<ItemOpcionDTO> items) {
         long cantidadUnicas = items.stream()
                 .map(item -> normalizarMayusculas(item.descripcion()))
@@ -141,6 +186,13 @@ public class OpcionRespuestaService {
         }
     }
 
+    /**
+     * Normaliza una cadena de texto eliminando espacios excedentes y convirtiendo
+     * todos sus caracteres a mayúsculas.
+     *
+     * @param valor cadena de texto a normalizar.
+     * @return cadena normalizada en mayúsculas, o cadena vacía si el valor es nulo.
+     */
     private String normalizarMayusculas(String valor) {
         return TextoUtil.normalizar(valor).toUpperCase(Locale.ROOT);
     }
