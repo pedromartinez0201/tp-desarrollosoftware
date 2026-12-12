@@ -59,3 +59,16 @@ export async function listarCompetencias(): Promise<CompetenciaDTO[]> {
     }
     return response.json();
 }
+
+// CU012 - Gestionar Competencias (búsqueda por nombre; sin filtro lista todas las activas)
+export async function buscarCompetencias(nombre?: string): Promise<CompetenciaDTO[]> {
+    const filtro = nombre?.trim();
+    const query = filtro ? `?nombre=${encodeURIComponent(filtro)}` : "";
+    const response = await fetch(`${API_BASE}/competencias${query}`, { cache: "no-store" });
+
+    if (!response.ok) {
+        throw new ApiError("No se pudieron buscar las competencias.", response.status);
+    }
+
+    return response.json();
+}

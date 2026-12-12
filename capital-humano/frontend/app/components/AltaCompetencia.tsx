@@ -44,7 +44,7 @@ export default function AltaCompetencia() {
 
     // "Cancelar" o "NO": el CU termina y vuelve a la pantalla principal
     const volverAlInicio = () => {
-        router.push("/");
+        router.push("/competencias");
     };
 
     return (

@@ -49,7 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Evaluar Candidatos",
     codigo: "CU025",
     description:
-      "Evaluar candidatos en un puesto: genera los cuestionarios y las claves de ingreso.",
+        "Evaluar candidatos en un puesto: genera los cuestionarios y las claves de ingreso.",
     icono: "evaluar",
     grupo: "candidatos",
     roles: ["CONSULTOR"],
@@ -59,7 +59,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Emitir Orden de Mérito",
     codigo: "CU028",
     description:
-      "Consultar puestos evaluados y emitir el ranking de candidatos por orden de mérito.",
+        "Consultar puestos evaluados y emitir el ranking de candidatos por orden de mérito.",
     icono: "ranking",
     grupo: "candidatos",
     roles: ["CONSULTOR"],
@@ -74,10 +74,10 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["CONSULTOR"],
   },
   {
-    href: "/competencias/nueva",
+    href: "/competencias",
     label: "Competencias",
     codigo: "CU013",
-    description: "Registrar una nueva competencia con su código, nombre y descripción.",
+    description: "Gestionar las competencias del sistema y registrar nuevas competencias.",
     icono: "competencia",
     grupo: "configuracion",
     roles: ["CONSULTOR"],
