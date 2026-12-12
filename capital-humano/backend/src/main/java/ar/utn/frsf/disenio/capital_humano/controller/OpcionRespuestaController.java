@@ -13,6 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Controlador REST que expone los endpoints para la gestión y el alta
+ * de Opciones de Respuesta (CU 024 y CU 029).
+ *
+ * @author Daniela Diaz
+ * @version 1.0
+ */
 @RestController
 @CrossOrigin(origins = "http://localhost:3000")
 @RequestMapping("/api/opciones-respuesta")
@@ -30,14 +37,25 @@ public class OpcionRespuestaController {
         return opcionRespuestaService.listarActivas();
     }
 
-    // CU024: Listar / buscar opciones de respuesta por nombre
+    /**
+     * Lista las opciones de respuesta registradas, permitiendo filtrar por nombre.
+     *
+     * @param nombre filtro opcional por nombre de opción de respuesta.
+     * @return respuesta HTTP 200 OK con el listado de opciones de respuesta encontradas.
+     */
+
     @GetMapping
     public ResponseEntity<List<OpcionRespuestaDTO>> listar(
             @RequestParam(required = false) String nombre) {
         return ResponseEntity.ok(opcionRespuestaService.buscar(nombre));
     }
 
-    // CU029: Dar de alta Opción de Respuesta
+    /**
+     * Registra una nueva opción de respuesta en el sistema (CU 029).
+     *
+     * @param dto datos de la opción de respuesta y sus ítems a registrar.
+     * @return respuesta HTTP 201 Created con la opción de respuesta creada.
+     */
     @PostMapping
     public ResponseEntity<OpcionRespuestaDTO> darAlta(
             @RequestBody OpcionRespuestaDTO dto) {
