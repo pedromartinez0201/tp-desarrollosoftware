@@ -17,6 +17,7 @@ public class PuestoMapper {
                 .id(puesto.getId())
                 .codigo(puesto.getCodigo())
                 .nombre(puesto.getNombre())
+                .descripcion(puesto.getDescripcion())
                 .empresa(puesto.getEmpresa())
                 .build();
     }

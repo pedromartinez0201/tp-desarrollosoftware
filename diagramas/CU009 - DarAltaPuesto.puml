@@ -1,0 +1,82 @@
+@startuml
+title Diagrama de Secuencia: CU009 - Dar de alta Puesto o función (Corregido)
+
+actor Consultor
+boundary PantallaAltaPuestoUI <<boundary>>
+control GestorCompetencia <<gestor>>
+control GestorPuesto <<gestor>>
+entity Puesto <<entity>>
+database CompetenciaDAOSQL <<DAO>>
+database PuestoDAOSQL <<DAO>>
+
+activate PantallaAltaPuestoUI
+loop Primera creación o mientras el actor seleccione "SI"
+    Consultor -> PantallaAltaPuestoUI : 1. Selecciona el botón Nuevo (desde CU008)
+    PantallaAltaPuestoUI -> GestorCompetencia : listarTodas()
+    activate GestorCompetencia
+    GestorCompetencia -> CompetenciaDAOSQL : listarTodos()
+    activate CompetenciaDAOSQL
+    CompetenciaDAOSQL --> GestorCompetencia : List<Competencia>
+    deactivate CompetenciaDAOSQL
+    GestorCompetencia --> PantallaAltaPuestoUI : List<CompetenciaDTO>
+    deactivate GestorCompetencia
+
+    PantallaAltaPuestoUI --> Consultor : Muestra pantalla de alta (Código, Nombre, Descripción,\nEmpresa, Características) y botones Aceptar / Cancelar
+
+    break El actor presiona el botón Cancelar
+        Consultor -> PantallaAltaPuestoUI : Presiona el botón Cancelar
+        PantallaAltaPuestoUI --> Consultor : Cierra la pantalla de alta sin guardar
+    end
+
+    loop Vuelve al paso 2 mientras el puesto no se registre correctamente
+        Consultor -> PantallaAltaPuestoUI : 2. Ingresa todos los datos (competencias únicas,\nponderaciones 0..10) y presiona Aceptar
+        PantallaAltaPuestoUI -> GestorPuesto : darAlta(dto: PuestoDTO)
+        activate GestorPuesto
+
+        alt 2.A Faltan datos obligatorios o ponderación fuera de [0..10] / competencia duplicada
+            GestorPuesto --> PantallaAltaPuestoUI : datosInvalidosOIncompletos
+            PantallaAltaPuestoUI --> Consultor : 2.A.1 Muestra mensaje detallando TODAS las omisiones/errores\nsin tapar campos ni botones (vuelve al paso 2)
+        else Datos obligatorios y reglas válidos
+            GestorPuesto -> PuestoDAOSQL : existePorCodigoONombre(codigo: String, nombre: String)
+            activate PuestoDAOSQL
+            PuestoDAOSQL --> GestorPuesto : boolean
+            deactivate PuestoDAOSQL
+
+            alt 2.B existePorCodigoONombre == true
+                GestorPuesto --> PantallaAltaPuestoUI : codigoONombreExistente
+                PantallaAltaPuestoUI --> Consultor : 2.B.1 Avisa que el código y/o nombre ya existen\n(vuelve al paso 2)
+            else El puesto no existe (false)
+                note right of GestorPuesto
+                  Crea Puesto y asocia la Empresa
+                  correspondiente a empresaNombre
+                end note
+
+                loop Por cada CompetenciaRequerida del PuestoDTO
+                    GestorPuesto -> Puesto : agregarCompetenciaRequerida(competencia: Competencia,\npuntajeMinimo: Double)
+                    activate Puesto
+                    Puesto --> GestorPuesto : void
+                    deactivate Puesto
+                end
+
+                GestorPuesto -> PuestoDAOSQL : guardar(entidad: Puesto)
+                activate PuestoDAOSQL
+                PuestoDAOSQL --> GestorPuesto : Puesto
+                deactivate PuestoDAOSQL
+
+                GestorPuesto --> PantallaAltaPuestoUI : PuestoDTO
+                deactivate GestorPuesto
+            end
+        end
+    end
+
+    PantallaAltaPuestoUI --> Consultor : 3. Muestra mensaje "El puesto <Nombre> se ha creado\ncorrectamente ¿Desea cargar otro?" y botones SI / NO (4)
+    Consultor -> PantallaAltaPuestoUI : 5. El actor elige "SI" o "NO"
+
+    alt 5. El actor elige "NO"
+        PantallaAltaPuestoUI --> Consultor : 6. Cierra la pantalla de alta y finaliza el CU
+    else 5.A El actor elige "SI"
+        PantallaAltaPuestoUI --> Consultor : 5.A.1 Reinicia el formulario (vuelve al paso 1)
+    end
+end
+deactivate PantallaAltaPuestoUI
+@enduml

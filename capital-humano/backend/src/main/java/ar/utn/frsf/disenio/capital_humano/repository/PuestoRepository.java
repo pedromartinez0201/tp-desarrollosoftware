@@ -13,6 +13,11 @@ public interface PuestoRepository extends JpaRepository<Puesto, Long> {
 
     Optional<Puesto> findByIdAndEliminadoFalse(Long id);
 
+    // ---- CU009 (Flujo alternativo 2.B: unicidad de código y nombre) ----
+    boolean existsByCodigoIgnoreCase(String codigo);
+
+    boolean existsByNombreIgnoreCaseAndEliminadoFalse(String nombre);
+
     /** Búsqueda "contiene" sobre puestos no eliminados. Un filtro vacío ("") coincide con todo. */
     @Query("""
             SELECT p FROM Puesto p
@@ -25,7 +30,7 @@ public interface PuestoRepository extends JpaRepository<Puesto, Long> {
     List<Puesto> buscarPorFiltros(@Param("codigo") String codigo,
                                   @Param("nombre") String nombre,
                                   @Param("empresa") String empresa);
-    
+
     @Query("""
             SELECT DISTINCT p FROM Puesto p
               LEFT JOIN FETCH p.competenciasPuesto pc

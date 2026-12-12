@@ -1,0 +1,82 @@
+@startuml
+title Diagrama de Secuencia: CU006 - Importar Candidatos (Corregido)
+
+actor Consultor
+boundary PantallaImportarCandidatosUI <<boundary>>
+control GestorCandidato <<gestor>>
+entity Candidato <<entity>>
+database CandidatoDAOSQL <<DAO>>
+
+activate PantallaImportarCandidatosUI
+Consultor -> PantallaImportarCandidatosUI : 1. Selecciona "Importar Candidatos" del menú
+PantallaImportarCandidatosUI --> Consultor : 2. Muestra pantalla para seleccionar carpeta/archivo CSV\ny botones Importar / Cancelar
+
+break Observación: El actor presiona Cancelar en cualquier paso
+    Consultor -> PantallaImportarCandidatosUI : Presiona el botón Cancelar
+    PantallaImportarCandidatosUI --> Consultor : Cancela la operación y retorna a la pantalla principal
+end
+
+Consultor -> PantallaImportarCandidatosUI : 3. Selecciona el archivo CSV a importar y presiona Importar
+PantallaImportarCandidatosUI -> GestorCandidato : importarCandidatos(archivoCSV: String)
+activate GestorCandidato
+
+GestorCandidato -> GestorCandidato : leerYParsearCSV(archivoCSV): List<importarCandidatoDTO>
+
+loop Por cada registro del archivo CSV (clave única: nroCandidato)
+    GestorCandidato -> CandidatoDAOSQL : buscarPorNroCandidato(nroCandidato: Long)
+    activate CandidatoDAOSQL
+    CandidatoDAOSQL --> GestorCandidato : Candidato (o null)
+    deactivate CandidatoDAOSQL
+
+    alt Candidato == null && eliminado == false (Alta)
+        GestorCandidato -> Candidato : <<create>> Candidato(datos)
+        activate Candidato
+        Candidato --> GestorCandidato : Candidato
+        deactivate Candidato
+        GestorCandidato -> CandidatoDAOSQL : guardar(entidad: Candidato)
+        activate CandidatoDAOSQL
+        CandidatoDAOSQL --> GestorCandidato : Candidato
+        deactivate CandidatoDAOSQL
+        note right of GestorCandidato : Incrementa candidatosCreados
+    else Candidato != null && eliminado == false (Actualización)
+        GestorCandidato -> Candidato : actualizarAtributos(datos)
+        activate Candidato
+        Candidato --> GestorCandidato : void
+        deactivate Candidato
+        GestorCandidato -> CandidatoDAOSQL : actualizar(entidad: Candidato)
+        activate CandidatoDAOSQL
+        CandidatoDAOSQL --> GestorCandidato : Candidato
+        deactivate CandidatoDAOSQL
+        note right of GestorCandidato : Incrementa candidatosActualizados
+    else Candidato != null && eliminado == true (Baja lógica)
+        GestorCandidato -> Candidato : setEliminado(true)
+        activate Candidato
+        Candidato --> GestorCandidato : void
+        deactivate Candidato
+        GestorCandidato -> CandidatoDAOSQL : actualizar(entidad: Candidato)
+        activate CandidatoDAOSQL
+        CandidatoDAOSQL --> GestorCandidato : Candidato
+        deactivate CandidatoDAOSQL
+        note right of GestorCandidato : Incrementa candidatosEliminados
+    else Candidato == null && eliminado == true
+        note right of GestorCandidato
+          Se ignora el registro (no existe en BD
+          y ya figura como eliminado en CSV)
+        end note
+    end
+end
+
+note right of GestorCandidato
+  Construye EstadisticaImportacion:
+  (candidatosCreados, candidatosActualizados,
+  candidatosEliminados)
+end note
+
+GestorCandidato --> PantallaImportarCandidatosUI : EstadisticaImportacion
+deactivate GestorCandidato
+
+PantallaImportarCandidatosUI --> Consultor : 4. Muestra mensaje de éxito con estadística:\n4.1 Candidatos creados / 4.2 Actualizados / 4.3 Eliminados\ny botón Aceptar
+Consultor -> PantallaImportarCandidatosUI : 5. Presiona el botón Aceptar
+PantallaImportarCandidatosUI --> Consultor : 6. Finaliza el CU y retorna a la pantalla principal
+deactivate PantallaImportarCandidatosUI
+@enduml

@@ -1,0 +1,86 @@
+@startuml
+title Diagrama de Secuencia: CU008 - Gestionar Puestos o funciones (Corregido)
+
+actor Consultor
+boundary PantallaGestionarPuestoUI <<boundary>>
+control GestorPuesto <<gestor>>
+database PuestoDAOSQL <<DAO>>
+
+activate PantallaGestionarPuestoUI
+Consultor -> PantallaGestionarPuestoUI : 1. Selecciona del menú la opción "Puestos"
+PantallaGestionarPuestoUI --> Consultor : 2. Muestra pantalla en blanco con criterios de búsqueda\n(Código, Nombre del Puesto, Empresa) y botones Buscar / Nuevo / Salir
+
+loop Mientras el actor no presione Salir
+    loop Sale del loop cuando presiona Buscar con criterios válidos
+        alt El actor ingresa al menos uno de los 3 criterios y presiona Buscar
+            Consultor -> PantallaGestionarPuestoUI : 3. Ingresa datos en al menos un criterio y presiona Buscar
+            PantallaGestionarPuestoUI -> GestorPuesto : buscar(codigo: String, nombre: String, empresa: String)
+            activate GestorPuesto
+            GestorPuesto -> PuestoDAOSQL : buscarPorFiltros(codigo, nombre, empresa)
+            activate PuestoDAOSQL
+            PuestoDAOSQL --> GestorPuesto : List<Puesto>
+            deactivate PuestoDAOSQL
+            GestorPuesto -> GestorPuesto : convertirADTO(List<Puesto>)
+            GestorPuesto --> PantallaGestionarPuestoUI : List<PuestoDTO>
+            deactivate GestorPuesto
+        else El actor no ingresa ningún criterio y presiona Buscar
+            Consultor -> PantallaGestionarPuestoUI : Presiona Buscar sin ingresar criterios
+            PantallaGestionarPuestoUI --> Consultor : Mensaje de error: "Debe ingresar al menos un criterio de búsqueda"
+        else 3.A El actor presiona el botón Nuevo sin haber buscado
+            Consultor -> PantallaGestionarPuestoUI : Presiona el botón Nuevo
+            note right of PantallaGestionarPuestoUI : << invoca al "CU009 - Dar de alta Puesto o función" >>
+            opt Si había criterios de búsqueda cargados
+                PantallaGestionarPuestoUI -> GestorPuesto : buscar(codigo, nombre, empresa)
+                activate GestorPuesto
+                GestorPuesto -> PuestoDAOSQL : buscarPorFiltros(codigo, nombre, empresa)
+                activate PuestoDAOSQL
+                PuestoDAOSQL --> GestorPuesto : List<Puesto>
+                deactivate PuestoDAOSQL
+                GestorPuesto -> GestorPuesto : convertirADTO(List<Puesto>)
+                GestorPuesto --> PantallaGestionarPuestoUI : List<PuestoDTO>
+                deactivate GestorPuesto
+            end
+            PantallaGestionarPuestoUI --> Consultor : 3.A.2 Actualiza la grilla y continúa en el paso 3
+        end
+    end
+
+    PantallaGestionarPuestoUI --> Consultor : 4. Muestra grilla de puestos (criterio: contiene)\n(Código, Nombre del puesto, Empresa)
+
+    loop Mientras el actor seleccione puestos para Modificar o Eliminar
+        Consultor -> PantallaGestionarPuestoUI : 5. Selecciona un puesto de la lista
+        alt 5.A El actor presiona el botón Modificar
+            Consultor -> PantallaGestionarPuestoUI : Presiona el botón Modificar
+            note right of PantallaGestionarPuestoUI : << invoca al "CU010 - Modificar Puesto o función" >>
+            PantallaGestionarPuestoUI -> GestorPuesto : buscar(codigo, nombre, empresa)
+            activate GestorPuesto
+            GestorPuesto -> PuestoDAOSQL : buscarPorFiltros(codigo, nombre, empresa)
+            activate PuestoDAOSQL
+            PuestoDAOSQL --> GestorPuesto : List<Puesto>
+            deactivate PuestoDAOSQL
+            GestorPuesto -> GestorPuesto : convertirADTO(List<Puesto>)
+            GestorPuesto --> PantallaGestionarPuestoUI : List<PuestoDTO>
+            deactivate GestorPuesto
+            PantallaGestionarPuestoUI --> Consultor : 5.A.2 Actualiza la grilla y continúa en el paso 3
+        else 5.B El actor presiona el botón Eliminar
+            Consultor -> PantallaGestionarPuestoUI : Presiona el botón Eliminar
+            note right of PantallaGestionarPuestoUI : << invoca al "CU011 - Dar de Baja Puesto o función" >>
+            PantallaGestionarPuestoUI -> GestorPuesto : buscar(codigo, nombre, empresa)
+            activate GestorPuesto
+            GestorPuesto -> PuestoDAOSQL : buscarPorFiltros(codigo, nombre, empresa)
+            activate PuestoDAOSQL
+            PuestoDAOSQL --> GestorPuesto : List<Puesto>
+            deactivate PuestoDAOSQL
+            GestorPuesto -> GestorPuesto : convertirADTO(List<Puesto>)
+            GestorPuesto --> PantallaGestionarPuestoUI : List<PuestoDTO>
+            deactivate GestorPuesto
+            PantallaGestionarPuestoUI --> Consultor : 5.B.2 Actualiza la grilla y continúa en el paso 3
+        end
+    end
+
+    break Observación: En cualquier flujo el actor presiona el botón Salir
+        Consultor -> PantallaGestionarPuestoUI : Presiona el botón Salir
+        PantallaGestionarPuestoUI --> Consultor : 6. Cierra sin guardar cambios y finaliza el CU
+    end
+end
+deactivate PantallaGestionarPuestoUI
+@enduml
