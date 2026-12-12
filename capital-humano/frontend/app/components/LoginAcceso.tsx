@@ -341,6 +341,8 @@ export default function LoginAcceso({ onAutenticado }: LoginAccesoProps) {
       <AvisoDialog
         abierto={login.errorCredenciales !== null}
         titulo="No se pudo ingresar"
+        variante="error"
+        resaltar="No se pudo"
         mensaje={login.errorCredenciales ?? ""}
         onAceptar={aceptarError}
       />

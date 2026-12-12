@@ -9,9 +9,10 @@ import PreguntasBloque from "./PreguntasBloque";
 
 // Textos de los wireframes 026.1A, 026.1B y 026.8; los colores del estado siguen la paleta de Feedback.
 // En 1.A, 1.B y 8 el CU finaliza: un único Aceptar vuelve al listado de cuestionarios del candidato.
-const AVISOS: Record<AvisoCU026, { titulo: string; mensaje: ReactNode; estado: string; claseEstado: string }> = {
+const AVISOS: Record<AvisoCU026, { titulo: string; resaltar: string; mensaje: ReactNode; estado: string; claseEstado: string }> = {
   INCOMPLETO: {
     titulo: "Su cuestionario ha finalizado por exceder el tiempo límite",
+    resaltar: "exceder el tiempo límite",
     mensaje: (
       <>
         El tiempo máximo para completar el <strong>cuestionario</strong> ha sido <strong>excedido</strong>.
@@ -22,12 +23,14 @@ const AVISOS: Record<AvisoCU026, { titulo: string; mensaje: ReactNode; estado: s
   },
   SIN_CONTESTAR: {
     titulo: "Su cuestionario ha expirado por inactividad",
+    resaltar: "expirado por inactividad",
     mensaje: "Se ha superado el tiempo máximo permitido para comenzar el cuestionario.",
     estado: "Sin contestar",
     claseEstado: "text-amber-700",
   },
   COMPLETO: {
     titulo: "Su cuestionario ha finalizado correctamente",
+    resaltar: "correctamente",
     mensaje: "Resultados guardados exitosamente.",
     estado: "Completado",
     claseEstado: "text-emerald-700",
@@ -161,6 +164,7 @@ export default function CompletarCuestionario({ cuestionarioId, onSalir }: Compl
       {aviso && (
         <EstadoCuestionarioDialog
           titulo={aviso.titulo}
+          resaltar={aviso.resaltar}
           mensaje={aviso.mensaje}
           estado={aviso.estado}
           claseEstado={aviso.claseEstado}

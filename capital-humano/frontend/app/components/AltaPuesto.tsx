@@ -4,6 +4,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAltaPuesto } from "../hooks/useAltaPuesto";
 import Button from "./Button";
+import CargarOtroDialog from "./CargarOtroDialog";
 import GrillaCompetenciasPuesto from "./GrillaCompetenciasPuesto";
 
 const INPUT_CLASE =
@@ -202,46 +203,16 @@ export default function AltaPuesto() {
       </main>
 
       {/* Pasos 3, 4 y 5: Cartel de confirmación tras crear el puesto */}
-      {h.puestoCreado && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="titulo-puesto-creado"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-        >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
-            <h3
-              id="titulo-puesto-creado"
-              className="text-lg font-semibold text-slate-900"
-            >
-              Puesto registrado
-            </h3>
-            <p className="mt-2 text-sm text-slate-600">
-              El puesto{" "}
-              <span className="font-semibold text-slate-900">
-                {h.puestoCreado}
-              </span>{" "}
-              se ha creado correctamente. ¿Desea cargar otro?
-            </p>
-            <div className="mt-6 flex justify-end gap-3">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={h.cancelar}
-              >
-                NO
-              </Button>
-              <Button
-                type="button"
-                autoFocus
-                onClick={h.confirmarCargarOtro}
-              >
-                SÍ
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CargarOtroDialog
+        abierto={Boolean(h.puestoCreado)}
+        titulo="Puesto registrado"
+        resaltar="registrado"
+        prefijo="El puesto"
+        nombre={h.puestoCreado ?? ""}
+        pregunta="¿Desea cargar otro?"
+        onSi={h.confirmarCargarOtro}
+        onNo={h.cancelar}
+      />
     </div>
   );
 }

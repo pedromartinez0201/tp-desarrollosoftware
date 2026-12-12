@@ -4,6 +4,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAltaFactor, type CampoFactor } from "../hooks/useAltaFactor";
 import Button from "./Button";
+import CargarOtroDialog from "./CargarOtroDialog";
 
 const INPUT_CLASE =
     "w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
@@ -264,33 +265,16 @@ export default function AltaFactor() {
             </main>
 
             {/* Pasos 3, 4 y 5: "¿Desea cargar otro?" con botones SÍ / NO */}
-            {h.factorCreadoNombre && (
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="titulo-factor-creado"
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-                >
-                    <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
-                        <h3 id="titulo-factor-creado" className="text-lg font-semibold text-slate-900">
-                            Factor registrado
-                        </h3>
-                        <p className="mt-2 text-sm text-slate-600">
-                            El factor{" "}
-                            <span className="font-semibold text-slate-900">{h.factorCreadoNombre}</span>{" "}
-                            se ha creado correctamente. ¿Desea cargar otro?
-                        </p>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <Button type="button" variant="secondary" onClick={volverAlInicio}>
-                                NO
-                            </Button>
-                            <Button type="button" autoFocus onClick={h.reiniciarFormulario}>
-                                SÍ
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <CargarOtroDialog
+                abierto={Boolean(h.factorCreadoNombre)}
+                titulo="Factor registrado"
+                resaltar="registrado"
+                prefijo="El factor"
+                nombre={h.factorCreadoNombre ?? ""}
+                pregunta="¿Desea cargar otro?"
+                onSi={h.reiniciarFormulario}
+                onNo={volverAlInicio}
+            />
         </div>
     );
 }

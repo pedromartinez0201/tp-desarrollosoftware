@@ -272,6 +272,8 @@ export default function EvaluarCandidato() {
       <AvisoDialog
         abierto={ev.bloqueados.length > 0}
         titulo="Cuestionario activo"
+        variante="aviso"
+        resaltar="activo"
         mensaje={
           unBloqueado
             ? `El candidato ${nombreCompleto(unBloqueado)} posee cuestionario activo o en proceso y no puede ser evaluado nuevamente.`
@@ -285,6 +287,8 @@ export default function EvaluarCandidato() {
       <AvisoDialog
         abierto={ev.noEvaluables !== null}
         titulo="Puesto no evaluable"
+        variante="error"
+        resaltar="no evaluable"
         mensaje="El puesto seleccionado posee competencias sin factores aptos para ser evaluados:"
         items={(ev.noEvaluables ?? []).map((nombre) => nombre.toUpperCase())}
         onAceptar={() => router.push("/")}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Button from "./Button";
+import DialogBase, { type VarianteDialogo } from "./dialogos/DialogBase";
 
 interface AvisoDialogProps {
   abierto: boolean;
@@ -9,15 +10,21 @@ interface AvisoDialogProps {
   mensaje: string;
   items?: string[];
   onAceptar: () => void;
+  /** Tipo de aviso: define el color de la parte resaltada del título. */
+  variante?: VarianteDialogo;
+  /** Parte del título que se muestra en color. */
+  resaltar?: string;
 }
 
-/** Aviso modal con un único botón Aceptar (wireframes 025.6A.1 y 025.9A). Mismo marco que ConfirmDeleteDialog. */
+/** Aviso modal con un único botón Aceptar (wireframes 025.6A.1 y 025.9A). Mismo marco que ExportacionExitosaDialog. */
 export default function AvisoDialog({
   abierto,
   titulo,
   mensaje,
   items = [],
   onAceptar,
+  variante = "aviso",
+  resaltar,
 }: AvisoDialogProps) {
   const aceptarRef = useRef<HTMLButtonElement>(null);
 
@@ -25,38 +32,26 @@ export default function AvisoDialog({
     if (abierto) aceptarRef.current?.focus();
   }, [abierto]);
 
-  if (!abierto) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="titulo-aviso"
-        aria-describedby="detalle-aviso"
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
-      >
-        <h3 id="titulo-aviso" className="text-lg font-semibold text-slate-900">
-          {titulo}
-        </h3>
-        <div id="detalle-aviso" className="mt-2 text-sm text-slate-600">
-          <p>{mensaje}</p>
-          {items.length > 0 && (
-            <ul className="mt-2 list-disc pl-5 font-medium text-slate-900">
-              {items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* "justify-end" para que quede al final */}
-        <div className="mt-6 flex justify-center"> 
-          <Button ref={aceptarRef} onClick={onAceptar}>
-            Aceptar
-          </Button>
-        </div>
-      </div>
-    </div>
+    <DialogBase
+      abierto={abierto}
+      variante={variante}
+      titulo={titulo}
+      resaltar={resaltar}
+      botones={
+        <Button ref={aceptarRef} onClick={onAceptar}>
+          Aceptar
+        </Button>
+      }
+    >
+      <p>{mensaje}</p>
+      {items.length > 0 && (
+        <ul className="mt-3 space-y-0.5 font-mono text-xs text-slate-800">
+          {items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      )}
+    </DialogBase>
   );
 }
