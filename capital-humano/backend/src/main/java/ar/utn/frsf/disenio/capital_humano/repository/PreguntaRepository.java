@@ -45,6 +45,29 @@ public interface PreguntaRepository extends JpaRepository<Pregunta, Long> {
     boolean existePorEnunciado(@Param("factorId") Long factorId,
                                @Param("enunciado") String enunciado);
 
+    // ---- CU022 (2.C - validar duplicados excluyendo la propia pregunta) ----
+    @Query("""
+            SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END
+            FROM Pregunta p
+            WHERE p.factor.id = :factorId
+              AND p.id <> :id
+              AND UPPER(TRIM(p.nombre)) = UPPER(TRIM(:nombre))
+            """)
+    boolean existePorNombreExcluyendoId(@Param("factorId") Long factorId,
+                                        @Param("nombre") String nombre,
+                                        @Param("id") Long id);
+
+    @Query("""
+            SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END
+            FROM Pregunta p
+            WHERE p.factor.id = :factorId
+              AND p.id <> :id
+              AND UPPER(TRIM(p.enunciado)) = UPPER(TRIM(:enunciado))
+            """)
+    boolean existePorEnunciadoExcluyendoId(@Param("factorId") Long factorId,
+                                           @Param("enunciado") String enunciado,
+                                           @Param("id") Long id);
+
     // ---- CU025 (9.A) ----
     /**
      * Ids de las competencias (entre las indicadas) que tienen al menos un factor con

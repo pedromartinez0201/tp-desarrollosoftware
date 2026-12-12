@@ -196,6 +196,132 @@ public class PreguntaService {
         return preguntaMapper.mapToDTO(guardada);
     }
 
+    // CU022: Modificar Pregunta
+    @Transactional
+    public PreguntaDTO modificar(Long id, PreguntaDTO dto) {
+        if (dto == null) {
+            throw new SolicitudInvalidaException("Los datos de la pregunta son obligatorios.");
+        }
+
+        Pregunta pregunta = preguntaRepository.findById(id)
+                .orElseThrow(() -> new PreguntaNoEncontradaException(id));
+
+        // 2.A: Validar campos obligatorios (Competencia y Factor son de solo lectura en CU022)
+        List<String> faltantes = new ArrayList<>();
+        String nombre = normalizarMayusculas(dto.nombre());
+        if (nombre.isEmpty()) {
+            faltantes.add("Nombre de Pregunta");
+        }
+        String enunciado = normalizarMayusculas(dto.enunciado());
+        if (enunciado.isEmpty()) {
+            faltantes.add("Pregunta");
+        }
+        if (dto.opcionRespuesta() == null || dto.opcionRespuesta().id() == null) {
+            faltantes.add("Opción de Respuesta");
+        } else {
+            List<ItemOpcionDTO> itemsDto = dto.opcionRespuesta().items();
+            if (itemsDto == null || itemsDto.isEmpty()
+                    || itemsDto.stream().anyMatch(it -> it == null || it.ponderacion() == null)) {
+                faltantes.add("Ponderación de todas las opciones de respuesta");
+            }
+        }
+
+        if (!faltantes.isEmpty()) {
+            throw new SolicitudInvalidaException(
+                    "Debe completar todos los campos obligatorios:",
+                    faltantes);
+        }
+
+        String descripcion = normalizarMayusculas(dto.descripcion());
+
+        // 2.B: Validar longitudes máximas
+        List<String> excedidos = new ArrayList<>();
+        if (nombre.length() > MAX_NOMBRE) {
+            excedidos.add("Nombre de Pregunta (máximo " + MAX_NOMBRE + " caracteres)");
+        }
+        if (enunciado.length() > MAX_ENUNCIADO) {
+            excedidos.add("Pregunta (máximo " + MAX_ENUNCIADO + " caracteres)");
+        }
+        if (descripcion.length() > MAX_DESCRIPCION) {
+            excedidos.add("Descripción (máximo " + MAX_DESCRIPCION + " caracteres)");
+        }
+
+        if (!excedidos.isEmpty()) {
+            throw new SolicitudInvalidaException(
+                    "Uno o más campos exceden su longitud máxima permitida:",
+                    excedidos);
+        }
+
+        // Validar ponderaciones (>= 0 y suma == 10.0)
+        Map<Long, Double> ponderacionesPorItemId = validarYExtraerPonderaciones(dto.opcionRespuesta().items());
+
+        OpcionRespuesta opcionRespuesta = opcionRespuestaRepository.findById(dto.opcionRespuesta().id())
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No se encontró la opción de respuesta seleccionada."));
+
+        if (opcionRespuesta.getItems().size() != ponderacionesPorItemId.size()) {
+            throw new SolicitudInvalidaException(
+                    "Debe informar la ponderación para cada ítem de la opción de respuesta seleccionada.");
+        }
+
+        // 2.C: Validar existencia previa en el mismo factor excluyendo esta pregunta
+        Long factorIdActual = pregunta.getFactor().getId();
+        if (preguntaRepository.existePorNombreExcluyendoId(factorIdActual, nombre, id)) {
+            throw new ConflictoException(
+                    "Ya existe una pregunta con ese nombre para la competencia y factor seleccionados.",
+                    List.of());
+        }
+
+        if (preguntaRepository.existePorEnunciadoExcluyendoId(factorIdActual, enunciado, id)) {
+            throw new ConflictoException(
+                    "Ya existe una pregunta con ese enunciado para la competencia y factor seleccionados.",
+                    List.of());
+        }
+
+        // Actualizar atributos editables de la pregunta
+        pregunta.setNombre(nombre);
+        pregunta.setEnunciado(enunciado);
+        pregunta.setDescripcion(descripcion.isEmpty() ? null : descripcion);
+        pregunta.setOpcionRespuesta(opcionRespuesta);
+        pregunta.setTipo(resolverTipoPregunta(dto.tipo(), opcionRespuesta));
+
+        // Reemplazar ponderaciones respetando orphanRemoval = true
+        pregunta.getPonderaciones().clear();
+        for (ItemOpcion item : opcionRespuesta.getItems()) {
+            Double ponderacion = ponderacionesPorItemId.get(item.getId());
+            if (ponderacion == null) {
+                throw new SolicitudInvalidaException(
+                        "Falta la ponderación para la opción: " + item.getDescripcion());
+            }
+            pregunta.agregarPonderacion(item, ponderacion);
+        }
+
+        Pregunta actualizada = preguntaRepository.save(pregunta);
+        return preguntaMapper.mapToDTO(actualizada);
+    }
+
+    private Map<Long, Double> validarYExtraerPonderaciones(List<ItemOpcionDTO> itemsDto) {
+        double suma = 0.0;
+        Map<Long, Double> ponderacionesPorItemId = new HashMap<>();
+        for (ItemOpcionDTO itemDto : itemsDto) {
+            Double valor = itemDto.ponderacion();
+            if (valor == null || valor.isNaN() || valor.isInfinite() || valor < 0.0) {
+                throw new SolicitudInvalidaException(
+                        "Las ponderaciones deben sumar 10 puntos y ser mayores o iguales a 0.");
+            }
+            suma += valor;
+            if (itemDto.id() != null) {
+                ponderacionesPorItemId.put(itemDto.id(), valor);
+            }
+        }
+
+        if (Math.abs(suma - SUMA_PONDERACIONES_ESPERADA) > TOLERANCIA_PONDERACION) {
+            throw new SolicitudInvalidaException(
+                    "Las ponderaciones deben sumar 10 puntos y ser mayores o iguales a 0.");
+        }
+        return ponderacionesPorItemId;
+    }
+
     // Baja lógica (CU023): El DELETE se convierte en UPDATE eliminado = true por @SQLDelete
     @Transactional
     public void darBaja(Long id) {

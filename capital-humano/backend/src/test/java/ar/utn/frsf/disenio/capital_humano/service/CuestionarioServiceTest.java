@@ -19,10 +19,12 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 /** CU026 contra los datos de data.sql (cada test se deshace al terminar). */
 @SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class CuestionarioServiceTest {
 
