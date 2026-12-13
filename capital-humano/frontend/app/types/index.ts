@@ -70,6 +70,8 @@ export interface SesionMiniLogin {
   nombre: string;
   /** Número de candidato con el que ingresó (no es el id de la base). */
   numeroCandidato?: string;
+  /** Cuestionario habilitado que devolvió el CU001 (3.A) para el candidato. */
+  cuestionarioId?: number;
 }
 
 export type EstadoCuestionario =

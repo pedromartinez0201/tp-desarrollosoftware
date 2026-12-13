@@ -9,14 +9,15 @@ export default function LoginPage() {
   const router = useRouter();
   const { ingresarComoConsultor, ingresarComoCandidato } = useSession();
 
-  function alAutenticar(auth: AuthResponse, _clave: string | null) {
+  function alAutenticar(auth: AuthResponse) {
     if (auth.perfil === "CONSULTOR") {
       ingresarComoConsultor(auth.nombre || auth.usuario);
       router.push("/");
       return;
     }
 
-  ingresarComoCandidato(auth.usuario, auth.nombre);
+    // CU026 paso 1: el candidato va directo a su cuestionario (instrucciones o wizard según el estado)
+    ingresarComoCandidato(auth.usuario, auth.nombre, auth.cuestionarioId);
     router.push("/cuestionario");
   }
 
