@@ -16,10 +16,7 @@ export default function LoginPage() {
       return;
     }
 
-    ingresarComoCandidato(
-      auth.candidatoId !== null ? String(auth.candidatoId) : "",
-      auth.nombre,
-    );
+  ingresarComoCandidato(auth.usuario, auth.nombre);
     router.push("/cuestionario");
   }
 
