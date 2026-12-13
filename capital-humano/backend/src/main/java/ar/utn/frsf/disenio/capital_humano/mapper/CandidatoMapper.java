@@ -5,6 +5,7 @@ import ar.utn.frsf.disenio.capital_humano.dto.ImportarCandidatoDTO;
 import ar.utn.frsf.disenio.capital_humano.model.Candidato;
 import ar.utn.frsf.disenio.capital_humano.model.Cuestionario;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Set;
@@ -49,8 +50,8 @@ public class CandidatoMapper {
             throw new IllegalArgumentException("Fila " + nroFila + ": 'Nro candidato' debe ser numérico.");
         }
 
-        String apellido = cols[1].trim().toUpperCase();
-        String nombre = cols[2].trim().toUpperCase();
+        String apellido = capitalizar(cols[1]);
+        String nombre = capitalizar(cols[2]);
         String numeroDocumento = cols[3].trim().toUpperCase();
         String tipoDocumento = cols[4].trim().toUpperCase();
         String fechaRaw = cols[5].trim();
@@ -117,5 +118,21 @@ public class CandidatoMapper {
         candidato.setTipoDocumento(dto.getTipoDocumento());
         candidato.setNumeroDocumento(dto.getNumeroDocumento());
         candidato.setEliminado(false);
+    }
+
+    private String capitalizar(String valor) {
+        String limpio = valor == null ? "" : valor.trim();
+        if (limpio.isEmpty()) {
+            return "";
+        }
+        String[] palabras = limpio.split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < palabras.length; i++) {
+            if (i > 0) sb.append(' ');
+            String palabra = palabras[i].toLowerCase(Locale.ROOT);
+            sb.append(Character.toUpperCase(palabra.charAt(0)))
+              .append(palabra.substring(1));
+        }
+        return sb.toString();
     }
 }

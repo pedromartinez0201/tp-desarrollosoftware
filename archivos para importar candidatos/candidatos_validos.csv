@@ -1,6 +1,6 @@
 Nro candidato;Apellido;Nombre;Nro documento;Tipo documento;Fecha de nacimiento;Género;Nacionalidad;Email;Escolaridad;Eliminado
 010;RODRIGUEZ;CLAUDIO ALEJANDRO;22222222;DNI;1988-04-12;H;ARGENTINA;crodriguez@mail.com;POSGRADO;False
-012;  dominguez  ;  camila victoria  ;33333333;DNI;1993-06-18;M;argentina;cdominguez@mail.com;universitario completo;False
+012;  dominguez  ;  camila victoria  ;34567890;DNI;1993-06-18;M;argentina;cdominguez@mail.com;universitario completo;False
 028;SOSA;VALERIA SOLEDAD;AA987654;PP;1995-11-30;M;URUGUAYA;vsosa@mail.com;UNIVERSITARIO COMPLETO;False
 014;PEREZ;MARTIN;24444444;DNI;1985-02-10;H;ARGENTINA;mperez@mail.com;TERCIARIO COMPLETO;True
 020;GOMEZ;MARIA;40987654;DNI;1997-09-25;M;ARGENTINA;mgomez@mail.com;UNIVERSITARIO EN CURSO;True

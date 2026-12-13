@@ -13,12 +13,12 @@ export function useGestionFactores() {
 
     const cambiarNombreCompetenciaFiltro = (valor: string) => {
         setError(null);
-        setNombreCompetenciaFiltro(valor.toUpperCase());
+        setNombreCompetenciaFiltro(valor);
     };
 
     const cambiarNombreFactorFiltro = (valor: string) => {
         setError(null);
-        setNombreFactorFiltro(valor.toUpperCase());
+        setNombreFactorFiltro(valor);
     };
 
     const cerrarError = () => setError(null);

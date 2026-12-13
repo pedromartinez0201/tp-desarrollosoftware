@@ -72,7 +72,7 @@ export default function GestionCompetencias() {
                                         autoFocus
                                         value={g.nombreFiltro}
                                         disabled={g.cargando}
-                                        placeholder="INGRESE EL NOMBRE DE LA COMPETENCIA (O DEJE VACÍO PARA LISTAR TODAS)"
+                                        placeholder="Ingrese el nombre de la competencia (o deje vacío para listar todas)"
                                         onChange={handleNombreChange}
                                         className={INPUT_CLASE}
                                     />
@@ -179,7 +179,7 @@ export default function GestionCompetencias() {
                                 Nuevo
                             </Button>
                         )}
-                        <Button variant="secondary" onClick={() => router.push("/")}>
+                        <Button onClick={() => router.push("/")}>
                             Salir
                         </Button>
                     </footer>

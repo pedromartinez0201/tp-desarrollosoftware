@@ -87,7 +87,7 @@ export default function GestionOpcionesRespuesta() {
                                         autoFocus
                                         value={g.nombreFiltro}
                                         disabled={g.cargando}
-                                        placeholder="INGRESE EL NOMBRE DE LA OPCIÓN (O DEJE VACÍO PARA LISTAR TODAS)"
+                                        placeholder="Ingrese el nombre de la opción (o deje vacío para listar todas)"
                                         onChange={handleNombreChange}
                                         className={INPUT_CLASE}
                                     />
@@ -199,7 +199,7 @@ export default function GestionOpcionesRespuesta() {
                             </Button>
                         )}
                         {/* Observación: Salir cierra la pantalla sin guardar cambios */}
-                        <Button variant="secondary" onClick={() => router.push("/")}>
+                        <Button onClick={() => router.push("/")}>
                             Salir
                         </Button>
                     </footer>

@@ -87,7 +87,7 @@ export default function GestionFactores() {
                                         autoFocus
                                         value={g.nombreCompetenciaFiltro}
                                         disabled={g.cargando}
-                                        placeholder="INGRESE EL NOMBRE DE LA COMPETENCIA (O DEJE VACÍO PARA LISTAR TODOS)"
+                                        placeholder="Ingrese el nombre de la competencia (o deje vacío para listar todas)"
                                         onChange={handleInputMayusculas(g.cambiarNombreCompetenciaFiltro)}
                                         className={INPUT_CLASE}
                                     />
@@ -105,7 +105,7 @@ export default function GestionFactores() {
                                         type="text"
                                         value={g.nombreFactorFiltro}
                                         disabled={g.cargando}
-                                        placeholder="INGRESE EL NOMBRE DEL FACTOR (O DEJE VACÍO PARA LISTAR TODOS)"
+                                        placeholder="Ingrese el nombre del factor (o deje vacío para listar todas)"
                                         onChange={handleInputMayusculas(g.cambiarNombreFactorFiltro)}
                                         className={INPUT_CLASE}
                                     />
@@ -215,7 +215,7 @@ export default function GestionFactores() {
                                 Nuevo
                             </Button>
                         )}
-                        <Button variant="secondary" onClick={() => router.push("/")}>
+                        <Button onClick={() => router.push("/")}>
                             Salir
                         </Button>
                     </footer>

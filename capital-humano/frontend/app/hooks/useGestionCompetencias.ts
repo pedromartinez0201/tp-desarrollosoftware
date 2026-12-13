@@ -26,7 +26,7 @@ export function useGestionCompetencias() {
 
     const cambiarNombreFiltro = (valor: string) => {
         setMensaje((prev) => (prev?.tipo === "error" ? null : prev));
-        setNombreFiltro(valor.toUpperCase());
+        setNombreFiltro(valor);
     };
 
     const cerrarMensaje = () => setMensaje(null);
