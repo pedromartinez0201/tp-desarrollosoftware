@@ -8,6 +8,7 @@ control "AuthService" as Svc
 participant "LdapAuthService" as Ldap
 entity "CandidatoRepository" as CandRepo
 entity "CuestionarioRepository" as QuestRepo
+entity "Cuestionario" as Quest
 control "PantallaPrincipal / CU026" as Main
 
 == Inicio y selección de tipo de acceso ==
@@ -54,16 +55,36 @@ Actor -> UI : Ingresa tipoDoc, nroDoc y clave (*)
 
 UI -> Ctrl : POST /api/auth/acceso-cuestionario\n(tipoDoc, nroDoc, clave)
 Ctrl -> Svc : validarAccesoCuestionario(tipoDoc, nroDoc, clave)
-Svc -> CandRepo : findByTipoAndNumero(tipoDoc, nroDoc)
+note right of Svc
+  @Transactional (escritura):
+  registra el acceso del candidato.
+  tipoDoc, nroDoc y clave se
+  normalizan a MAYÚSCULAS
+end note
+Svc -> CandRepo : buscarPorDocumento(tipoDoc, nroDoc)
 CandRepo --> Svc : Candidato / Optional.empty()
 
-alt Candidato existe y tiene cuestionario activo/en proceso con clave válida
-  Svc -> QuestRepo : findActivoOrEnProcesoByCandidatoAndClave(candidatoId, clave)
-  QuestRepo --> Svc : Cuestionario valido
-  Svc --> Ctrl : AuthResponse(autenticado=true, perfil="CANDIDATO", cuestionarioId)
+alt Candidato existe y tiene cuestionario ACTIVO o EN_PROCESO con clave válida
+  Svc -> QuestRepo : findByClaveIngresoAndCandidatoId(clave, candidatoId)
+  QuestRepo --> Svc : Cuestionario (filtrado por estado ACTIVO / EN_PROCESO)
+  Svc -> Quest : registrarAcceso(ahora)
+  note right of Quest
+    cantidadAccesos++
+    ultimoIngreso = ahora
+    (se persiste al confirmar la transacción)
+  end note
+  Svc --> Ctrl : AuthResponse(autenticado=true, perfil="CANDIDATO",\nusuario=numeroCandidato, nombre, candidatoId, cuestionarioId)
   Ctrl --> UI : 200 OK
-  UI -> Main : Invoca CU026 - Completar Cuestionario
-  Main --> Actor : Presenta pantalla principal de cuestionario
+  UI -> UI : Guarda la sesión del candidato\n(rol, numeroCandidato, nombre, cuestionarioId)\nsin la clave
+  UI -> Main : Invoca CU026 - Completar Cuestionario (cuestionarioId)
+  note right of Main
+    Paso 1 del CU026, según el estado:
+    - ACTIVO: Instrucciones
+    - EN_PROCESO: wizard en el bloque pendiente (1.C)
+    - Tiempo o accesos máximos superados:
+      aviso de finalización (1.A / 1.B)
+  end note
+  Main --> Actor : Presenta el cuestionario o el aviso correspondiente
 else No existe candidato, no hay cuestionario activo/en proceso o clave incorrecta (3.A.2)
   Svc --> Ctrl : 401 Unauthorized\n("Los datos ingresados no son válidos o no existe un cuestionario para el Candidato")
   Ctrl --> UI : Error 3.A.2.2
