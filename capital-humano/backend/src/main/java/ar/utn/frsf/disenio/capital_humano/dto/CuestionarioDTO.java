@@ -25,4 +25,6 @@ public class CuestionarioDTO {
     private LocalDateTime fechaFin;
     private LocalDateTime ultimoIngreso;
     private Integer cantidadAccesos;
+    /** CU026: superó la cantidad máxima de accesos (el front distingue este INCOMPLETO del de tiempo, 1.A). */
+    private Boolean accesosExcedidos;
 }

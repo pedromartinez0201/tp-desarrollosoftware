@@ -22,10 +22,13 @@ final class ActivoState extends EstadoCuestionarioBase {
         cuestionario.transicionarA(EstadoCuestionario.EN_PROCESO, ahora);
     }
 
+    /** CU026 1.B: tiempo máximo para estar activo superado. Si no, la cantidad máxima de accesos lo pasa a INCOMPLETO. */
     @Override
     public void vencer(Cuestionario cuestionario, LocalDateTime ahora) {
         if (cuestionario.superoTiempoMaximoActivo(ahora)) {
             cuestionario.transicionarA(EstadoCuestionario.SIN_CONTESTAR, ahora);
+        } else if (cuestionario.superoCantidadMaximaAccesos()) {
+            cuestionario.transicionarA(EstadoCuestionario.INCOMPLETO, ahora);
         }
     }
 }

@@ -18,7 +18,7 @@ interface SessionContextValue {
   sesion: SesionMiniLogin | null;
   listo: boolean;
   ingresarComoConsultor: (nombre?: string) => void;
-  ingresarComoCandidato: (numeroCandidato: string, nombre: string) => void;
+  ingresarComoCandidato: (numeroCandidato: string, nombre: string, cuestionarioId?: number | null) => void;
   cerrarSesion: () => void;
   tieneRol: (roles: RolUsuario[]) => boolean;
 }
@@ -66,12 +66,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const ingresarComoCandidato = useCallback(
-    (numeroCandidato: string, nombre: string) => {
+    (numeroCandidato: string, nombre: string, cuestionarioId?: number | null) => {
       const limpio = numeroCandidato.trim();
       persistir({
         rol: "CANDIDATO",
         numeroCandidato: limpio,
         nombre: nombre.trim(),
+        // La clave no se guarda: el backend la valida en el login y después alcanza con el cuestionarioId
+        ...(cuestionarioId != null ? { cuestionarioId } : {}),
       });
     },
     [persistir]

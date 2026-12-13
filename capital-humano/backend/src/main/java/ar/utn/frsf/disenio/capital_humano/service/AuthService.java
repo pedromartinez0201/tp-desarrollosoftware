@@ -11,6 +11,7 @@ import ar.utn.frsf.disenio.capital_humano.repository.CuestionarioRepository;
 import ar.utn.frsf.disenio.capital_humano.service.ldap.LdapAuthService;
 import ar.utn.frsf.disenio.capital_humano.service.ldap.UsuarioLdap;
 import ar.utn.frsf.disenio.capital_humano.util.TextoUtil;
+import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Set;
@@ -61,7 +62,11 @@ public class AuthService {
                 .build();
     }
 
-    /** Flujo alternativo 3.A (pasos 3.A.1 a 3.A.4). Todos los fallos devuelven el mismo mensaje: no revela cuál dato falló. */
+    /**
+     * Flujo alternativo 3.A (pasos 3.A.1 a 3.A.4). Todos los fallos devuelven el mismo mensaje: no revela cuál dato falló.
+     * Un ingreso válido se registra como acceso al cuestionario (escritura: no es readOnly).
+     */
+    @Transactional
     public AuthResponseDTO validarAccesoCuestionario(String tipoDocumento, String numeroDocumento, String clave) {
         String tipo = TextoUtil.normalizar(tipoDocumento).toUpperCase(Locale.ROOT);
         String numero = TextoUtil.normalizar(numeroDocumento).toUpperCase(Locale.ROOT);
@@ -77,6 +82,8 @@ public class AuthService {
                 .findByClaveIngresoAndCandidatoId(claveIngreso, candidato.getId())
                 .filter(c -> ESTADOS_HABILITADOS.contains(c.getEstado()))
                 .orElseThrow(() -> new CredencialesInvalidasException(MSG_CUESTIONARIO_INVALIDO));
+
+        cuestionario.registrarAcceso(LocalDateTime.now());
 
         Perfil perfil = Perfil.CANDIDATO;
         return AuthResponseDTO.builder()

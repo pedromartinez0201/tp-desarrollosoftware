@@ -13,6 +13,8 @@ export interface CuestionarioDTO {
   apellidoCandidato: string;
   nombreCandidato: string;
   nombrePuesto: string;
+  /** Superó la cantidad máxima de accesos: distingue este INCOMPLETO del de tiempo (1.A). */
+  accesosExcedidos?: boolean;
 }
 
 /** Ítem de la opción de respuesta, sin ponderación: el candidato no debe conocer el puntaje. */
