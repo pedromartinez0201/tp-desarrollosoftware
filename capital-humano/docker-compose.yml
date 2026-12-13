@@ -71,6 +71,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/capitalhumano
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-capital}
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-capital}
+      # CU033 - Generar pregunta con IA: los valores salen del archivo .env (ver .env.example)
+      - IA_BASE_URL=${IA_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai/}
+      - IA_MODELO=${IA_MODELO:-gemini-3.5-flash-lite}
+      - IA_API_KEY=${IA_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

@@ -8,6 +8,8 @@ import ar.utn.frsf.disenio.capital_humano.exception.CriterioBusquedaInvalidoExce
 import ar.utn.frsf.disenio.capital_humano.exception.PreguntaNoEncontradaException;
 import ar.utn.frsf.disenio.capital_humano.exception.RecursoNoEncontradoException;
 import ar.utn.frsf.disenio.capital_humano.exception.SolicitudInvalidaException;
+import ar.utn.frsf.disenio.capital_humano.ia.GeneradorPreguntaIA;
+import ar.utn.frsf.disenio.capital_humano.mapper.OpcionRespuestaMapper;
 import ar.utn.frsf.disenio.capital_humano.mapper.PreguntaMapper;
 import ar.utn.frsf.disenio.capital_humano.model.Competencia;
 import ar.utn.frsf.disenio.capital_humano.model.Factor;
@@ -56,6 +58,9 @@ class PreguntaServiceTest {
     @Mock
     private Competencia competenciaMock;
 
+    @Mock
+    private GeneradorPreguntaIA generadorPreguntaIA;
+
     private PreguntaService service;
     private Factor factorBase;
     private OpcionRespuesta opcionVF;
@@ -75,7 +80,9 @@ class PreguntaServiceTest {
                 opcionRespuestaRepository,
                 registroAuditoriaRepository,
                 new PreguntaMapper(),
-                estrategias
+                estrategias,
+                new OpcionRespuestaMapper(),
+                generadorPreguntaIA
         );
 
         lenient().when(competenciaMock.getNombre()).thenReturn("COMUNICACIÓN");

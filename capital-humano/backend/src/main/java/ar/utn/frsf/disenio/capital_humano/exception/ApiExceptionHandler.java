@@ -1,5 +1,7 @@
 package ar.utn.frsf.disenio.capital_humano.exception;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -8,6 +10,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler({CriterioBusquedaInvalidoException.class, SolicitudInvalidaException.class})
     public ProblemDetail solicitudInvalida(RuntimeException ex) {
@@ -33,6 +37,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(TransicionInvalidaException.class)
     public ProblemDetail transicionInvalida(TransicionInvalidaException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    // CU033 4.A: el detalle técnico va al log; al usuario se le muestra el mensaje del enunciado
+    @ExceptionHandler(ServicioIAException.class)
+    public ProblemDetail servicioIA(ServicioIAException ex) {
+        log.warn("CU033: {}", ex.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ServicioIAException.MENSAJE);
     }
 
     @ExceptionHandler(PuestoNoEvaluableException.class)
