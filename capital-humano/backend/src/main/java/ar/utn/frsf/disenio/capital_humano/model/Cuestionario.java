@@ -159,4 +159,10 @@ public class Cuestionario {
     public boolean superoCantidadMaximaAccesos() {
         return cantidadAccesos > cantidadMaximaAccesos;
     }
+
+    /** CU001 3.A.2: cada ingreso válido del candidato cuenta como un acceso (se evalúa en el paso 1 del CU026). */
+    public void registrarAcceso(LocalDateTime ahora) {
+        this.cantidadAccesos++;
+        this.ultimoIngreso = ahora;
+    }
 }

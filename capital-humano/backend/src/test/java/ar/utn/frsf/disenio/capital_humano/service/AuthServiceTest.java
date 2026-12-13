@@ -2,6 +2,7 @@ package ar.utn.frsf.disenio.capital_humano.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -20,6 +21,7 @@ import ar.utn.frsf.disenio.capital_humano.repository.CandidatoRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.CuestionarioRepository;
 import ar.utn.frsf.disenio.capital_humano.service.ldap.LdapAuthService;
 import ar.utn.frsf.disenio.capital_humano.service.ldap.UsuarioLdap;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -222,6 +224,25 @@ class AuthServiceTest {
         }
 
         @Test
+        @DisplayName("un ingreso válido se registra como acceso al cuestionario (CU026: cantidad máxima de accesos)")
+        void registraElAcceso() {
+            Candidato candidato = candidatoConId(7L);
+            when(candidato.getNumeroCandidato()).thenReturn("018");
+            when(candidato.getApellido()).thenReturn("Perez");
+            when(candidato.getNombre()).thenReturn("Juan");
+            Cuestionario cuestionario = mock(Cuestionario.class);
+            when(cuestionario.getEstado()).thenReturn(EstadoCuestionario.EN_PROCESO);
+            when(cuestionario.getId()).thenReturn(99L);
+            when(candidatoRepository.buscarPorDocumento("DNI", "35123456")).thenReturn(Optional.of(candidato));
+            when(cuestionarioRepository.findByClaveIngresoAndCandidatoId("ABCD1234", 7L))
+                    .thenReturn(Optional.of(cuestionario));
+
+            authService.validarAccesoCuestionario("DNI", "35123456", "ABCD1234");
+
+            verify(cuestionario).registrarAcceso(any(LocalDateTime.class));
+        }
+
+        @Test
         @DisplayName("3.A.2: el candidato no existe -> mensaje exacto del CU y no se consulta el cuestionario")
         void candidatoInexistente() {
             when(candidatoRepository.buscarPorDocumento("DNI", "99999999")).thenReturn(Optional.empty());
@@ -261,6 +282,9 @@ class AuthServiceTest {
             assertThatThrownBy(() -> authService.validarAccesoCuestionario("DNI", "35123456", "ABCD1234"))
                     .isInstanceOf(CredencialesInvalidasException.class)
                     .hasMessage(AuthService.MSG_CUESTIONARIO_INVALIDO);
+
+            // Un ingreso rechazado no cuenta como acceso
+            verify(cuestionario, never()).registrarAcceso(any());
         }
 
         @Test

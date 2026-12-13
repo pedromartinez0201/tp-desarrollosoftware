@@ -28,6 +28,8 @@ public class CuestionarioMapper {
                 .fechaFin(cuestionario.getFechaFin())
                 .ultimoIngreso(cuestionario.getUltimoIngreso())
                 .cantidadAccesos(cuestionario.getCantidadAccesos())
+                .accesosExcedidos(cuestionario.getCantidadMaximaAccesos() != null
+                        && cuestionario.superoCantidadMaximaAccesos())
                 .build();
     }
 

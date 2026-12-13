@@ -53,6 +53,44 @@ class CuestionarioEstadoTest {
     }
 
     @Test
+    void registrarAccesoSumaUnoYGuardaElUltimoIngreso() {
+        LocalDateTime ingreso = T0.plusHours(1);
+        cuestionario.registrarAcceso(ingreso);
+        assertThat(cuestionario.getCantidadAccesos()).isEqualTo(1);
+        assertThat(cuestionario.getUltimoIngreso()).isEqualTo(ingreso);
+    }
+
+    @Test
+    void activoConLaCantidadMaximaDeAccesosNoCambia() {
+        for (int i = 0; i < 3; i++) cuestionario.registrarAcceso(T0.plusHours(1));
+        cuestionario.vencer(T0.plusHours(1));
+        assertThat(cuestionario.getEstado()).isEqualTo(EstadoCuestionario.ACTIVO);
+        assertThat(cuestionario.superoCantidadMaximaAccesos()).isFalse();
+    }
+
+    @Test
+    void activoQueSuperaLosAccesosPasaAIncompleto() {
+        for (int i = 0; i < 4; i++) cuestionario.registrarAcceso(T0.plusHours(1));
+        cuestionario.vencer(T0.plusHours(1));
+        assertThat(cuestionario.getEstado()).isEqualTo(EstadoCuestionario.INCOMPLETO);
+    }
+
+    @Test
+    void activoVencidoYConAccesosExcedidosPasaASinContestar() {
+        for (int i = 0; i < 4; i++) cuestionario.registrarAcceso(T0.plusHours(1));
+        cuestionario.vencer(T0.plusHours(73));
+        assertThat(cuestionario.getEstado()).isEqualTo(EstadoCuestionario.SIN_CONTESTAR);
+    }
+
+    @Test
+    void enProcesoQueSuperaLosAccesosPasaAIncompleto() {
+        cuestionario.iniciar(T0.plusHours(1));
+        for (int i = 0; i < 4; i++) cuestionario.registrarAcceso(T0.plusHours(1));
+        cuestionario.vencer(T0.plusHours(1).plusMinutes(10));
+        assertThat(cuestionario.getEstado()).isEqualTo(EstadoCuestionario.INCOMPLETO);
+    }
+
+    @Test
     void enProcesoVencidoPasaAIncompleto() {
         cuestionario.iniciar(T0.plusHours(1));
         cuestionario.vencer(T0.plusHours(1).plusMinutes(91));
