@@ -13,7 +13,7 @@ export function useGestionOpcionesRespuesta() {
 
     const cambiarNombreFiltro = (valor: string) => {
         setError(null);
-        setNombreFiltro(valor.toUpperCase());
+        setNombreFiltro(valor);
     };
 
     const cerrarError = () => setError(null);

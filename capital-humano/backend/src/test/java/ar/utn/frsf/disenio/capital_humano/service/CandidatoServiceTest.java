@@ -112,14 +112,15 @@ class CandidatoServiceTest {
         // Candidato creado (030)
         Candidato creado = guardados.get(0);
         assertEquals("030", creado.getNumeroCandidato());
-        assertEquals("FERNANDEZ", creado.getApellido());
-        assertEquals("SOFIA BELEN", creado.getNombre());
+        assertEquals("Fernandez", creado.getApellido());
+        assertEquals("Sofia Belen", creado.getNombre());
         assertEquals("DNI", creado.getTipoDocumento());
         assertFalse(creado.isEliminado());
 
         // Candidato actualizado (010)
         Candidato actualizado = guardados.get(1);
-        assertEquals("CLAUDIO ALEJANDRO", actualizado.getNombre());
+        assertEquals("Rodriguez", actualizado.getApellido());
+        assertEquals("Claudio Alejandro", actualizado.getNombre());
         assertFalse(actualizado.isEliminado());
 
         // Candidato eliminado lógicamente (014)
