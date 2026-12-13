@@ -2,13 +2,16 @@
 
 import type { ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useAltaPregunta } from "../hooks/useAltaPregunta";
+import { useAltaPregunta, type CampoPregunta } from "../hooks/useAltaPregunta";
 import Button from "./Button";
 import CargarOtroDialog from "./CargarOtroDialog";
 import GrillaOpciones from "./GrillaOpciones";
 
 const INPUT_CLASE =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
+  "w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
+
+const BORDE_NORMAL = "border-slate-300 bg-white focus:border-slate-500";
+const BORDE_ERROR = "border-red-500 bg-red-50 focus:border-red-600";
 
 export default function AltaPregunta() {
   const router = useRouter();
@@ -37,6 +40,11 @@ export default function AltaPregunta() {
   };
 
   const bloqueado = h.guardando || h.generandoIA;
+
+  // Flujos 2.A / 2.B / 2.C: los campos con error se muestran con borde rojo
+  const tieneError = (campo: CampoPregunta) => h.camposConError.includes(campo);
+  const claseCampo = (campo: CampoPregunta) =>
+    `${INPUT_CLASE} ${tieneError(campo) ? BORDE_ERROR : BORDE_NORMAL}`;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -77,7 +85,8 @@ export default function AltaPregunta() {
                     value={h.form.competenciaId}
                     disabled={h.cargandoCatalogos || bloqueado}
                     onChange={(e) => h.seleccionarCompetencia(e.target.value)}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("competencia")}
+                    className={claseCampo("competencia")}
                   >
                     <option value="">Seleccione una competencia...</option>
                     {h.competencias.map((c) => (
@@ -102,7 +111,8 @@ export default function AltaPregunta() {
                       !h.form.competenciaId || h.cargandoFactores || bloqueado
                     }
                     onChange={(e) => h.seleccionarFactor(e.target.value)}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("factor")}
+                    className={claseCampo("factor")}
                   >
                     <option value="">
                       {h.cargandoFactores
@@ -131,7 +141,8 @@ export default function AltaPregunta() {
                     disabled={bloqueado}
                     placeholder="INGRESE EL NOMBRE DE LA PREGUNTA"
                     onChange={handleTextoMayusculas("nombre")}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("nombre")}
+                    className={claseCampo("nombre")}
                   />
                 </div>
 
@@ -149,7 +160,8 @@ export default function AltaPregunta() {
                     disabled={bloqueado}
                     placeholder="INGRESE EL ENUNCIADO DE LA PREGUNTA"
                     onChange={handleTextoMayusculas("enunciado")}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("enunciado")}
+                    className={claseCampo("enunciado")}
                   />
                 </div>
 
@@ -167,7 +179,8 @@ export default function AltaPregunta() {
                     disabled={bloqueado}
                     placeholder="INGRESE UNA DESCRIPCIÓN ADICIONAL"
                     onChange={handleTextoMayusculas("descripcion")}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("descripcion")}
+                    className={claseCampo("descripcion")}
                   />
                 </div>
               </div>
@@ -186,7 +199,8 @@ export default function AltaPregunta() {
                     value={h.form.opcionRespuestaId}
                     disabled={h.cargandoCatalogos || bloqueado}
                     onChange={(e) => h.seleccionarOpcionRespuesta(e.target.value)}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("opcionRespuesta")}
+                    className={claseCampo("opcionRespuesta")}
                   >
                     <option value="">Seleccione una opción de respuesta...</option>
                     {h.opciones.map((o) => (
@@ -198,10 +212,19 @@ export default function AltaPregunta() {
                 </div>
 
                 {h.items.length > 0 && (
-                  <GrillaOpciones
-                    items={h.items}
-                    onCambiarPonderacion={h.cambiarPonderacion}
-                  />
+                  // Ponderaciones incompletas o que no suman 10: se marca la grilla en rojo
+                  <div
+                    className={
+                      tieneError("ponderaciones")
+                        ? "rounded-lg ring-2 ring-red-500"
+                        : ""
+                    }
+                  >
+                    <GrillaOpciones
+                      items={h.items}
+                      onCambiarPonderacion={h.cambiarPonderacion}
+                    />
+                  </div>
                 )}
               </div>
             </div>

@@ -7,9 +7,9 @@ import Button from "./Button";
 import CargarOtroDialog from "./CargarOtroDialog";
 
 const INPUT_CLASE =
-    "w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
+    "w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
 
-const BORDE_NORMAL = "border-slate-300 focus:border-slate-500";
+const BORDE_NORMAL = "border-slate-300 bg-white focus:border-slate-500";
 const BORDE_ERROR = "border-red-500 bg-red-50 focus:border-red-600";
 
 // CU013 - Dar de alta Competencia

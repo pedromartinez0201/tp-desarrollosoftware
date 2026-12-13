@@ -342,7 +342,7 @@ export default function LoginAcceso({ onAutenticado }: LoginAccesoProps) {
         abierto={login.errorCredenciales !== null}
         titulo="No se pudo ingresar"
         variante="error"
-        resaltar="No se pudo"
+        resaltar="No se pudo ingresar"
         mensaje={login.errorCredenciales ?? ""}
         onAceptar={aceptarError}
       />
