@@ -5,6 +5,7 @@ import ar.utn.frsf.disenio.capital_humano.dto.OpcionRespuestaDTO;
 import ar.utn.frsf.disenio.capital_humano.exception.ConflictoException;
 import ar.utn.frsf.disenio.capital_humano.exception.SolicitudInvalidaException;
 import ar.utn.frsf.disenio.capital_humano.mapper.OpcionRespuestaMapper;
+import ar.utn.frsf.disenio.capital_humano.model.ItemOpcion;
 import ar.utn.frsf.disenio.capital_humano.model.OpcionRespuesta;
 import ar.utn.frsf.disenio.capital_humano.repository.OpcionRespuestaRepository;
 import java.util.List;
@@ -128,5 +129,91 @@ class OpcionRespuestaServiceTest {
                 () -> service.darAlta(dto)
         );
         assertTrue(ex.getMessage().contains("repetida"));
+    }
+
+    // ---------------------------------------------------------------------
+    // CU024 - Gestionar Opciones de Respuestas: buscar(nombre)
+    // ---------------------------------------------------------------------
+
+    @Test
+    void buscar_nombreNulo_listaTodasLasActivas() {
+        when(repository.listarActivasConItems()).thenReturn(List.of(
+                opcion(1L, "ESCALA LIKERT", "Frecuencia"),
+                opcion(2L, "SI / NO", "Dicotómica")
+        ));
+
+        List<OpcionRespuestaDTO> resultado = service.buscar(null);
+
+        assertEquals(2, resultado.size());
+        verify(repository).listarActivasConItems();
+        verify(repository, never()).buscarActivasPorNombre(any());
+    }
+
+    @Test
+    void buscar_nombreSoloEspacios_noEsErrorYListaTodasLasActivas() {
+        when(repository.listarActivasConItems()).thenReturn(List.of(opcion(1L, "ESCALA LIKERT", "Frecuencia")));
+
+        List<OpcionRespuestaDTO> resultado = service.buscar("   ");
+
+        assertEquals(1, resultado.size());
+        verify(repository).listarActivasConItems();
+        verify(repository, never()).buscarActivasPorNombre(any());
+    }
+
+    @Test
+    void buscar_conNombre_buscaPorNombreNormalizado() {
+        when(repository.buscarActivasPorNombre("likert")).thenReturn(List.of(opcion(1L, "ESCALA LIKERT", "Frecuencia")));
+
+        List<OpcionRespuestaDTO> resultado = service.buscar("  likert  ");
+
+        assertEquals(1, resultado.size());
+        assertEquals("ESCALA LIKERT", resultado.get(0).nombre());
+        verify(repository).buscarActivasPorNombre("likert");
+        verify(repository, never()).listarActivasConItems();
+    }
+
+    @Test
+    void buscar_sinCoincidencias_retornaListaVacia() {
+        when(repository.buscarActivasPorNombre("inexistente")).thenReturn(List.of());
+
+        List<OpcionRespuestaDTO> resultado = service.buscar("inexistente");
+
+        assertNotNull(resultado);
+        assertTrue(resultado.isEmpty());
+    }
+
+    @Test
+    void buscar_retornaDTOsConDatosEItemsOrdenados() {
+        OpcionRespuesta entidad = opcion(7L, "ESCALA", "Tres niveles");
+        entidad.agregarItem(item(23L, 3, "ALTO"));
+        entidad.agregarItem(item(21L, 1, "BAJO"));
+        entidad.agregarItem(item(22L, 2, "MEDIO"));
+        when(repository.listarActivasConItems()).thenReturn(List.of(entidad));
+
+        OpcionRespuestaDTO dto = service.buscar("").get(0);
+
+        assertEquals(7L, dto.id());
+        assertEquals("ESCALA", dto.nombre());
+        assertEquals("Tres niveles", dto.descripcion());
+        assertEquals(List.of("BAJO", "MEDIO", "ALTO"),
+                dto.items().stream().map(ItemOpcionDTO::descripcion).toList());
+        assertEquals(21L, dto.items().get(0).id());
+        assertNull(dto.items().get(0).ponderacion());
+    }
+
+    private static OpcionRespuesta opcion(Long id, String nombre, String descripcion) {
+        OpcionRespuesta op = new OpcionRespuesta();
+        op.setId(id);
+        op.setNombre(nombre);
+        op.setDescripcion(descripcion);
+        return op;
+    }
+
+    private static ItemOpcion item(Long id, int orden, String descripcion) {
+        ItemOpcion item = new ItemOpcion();
+        item.setId(id);
+        item.setOrden(orden);
+        item.setDescripcion(descripcion);
+        return item;
     }
 }

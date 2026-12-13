@@ -101,10 +101,10 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["CONSULTOR"],
   },
   {
-    href: "/opciones-respuesta/nueva",
+    href: "/opciones-respuesta",
     label: "Opciones de Respuestas",
     codigo: "CU024",
-    description: "Registrar una nueva opción de respuesta del sistema.",
+    description: "Buscar, crear, modificar o eliminar opciones de respuesta del sistema.",
     icono: "opciones",
     grupo: "configuracion",
     roles: ["CONSULTOR"],

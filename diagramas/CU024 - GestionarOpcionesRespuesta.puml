@@ -1,0 +1,98 @@
+@startuml CU024_GestionarOpcionesRespuesta
+title Diagrama de Secuencia: CU024 - Gestionar Opciones de Respuestas
+
+' Notas de diseño:
+'  - Criterio de búsqueda "contiene" sobre el nombre (Requerimiento especial).
+'  - Buscar con el campo Nombre vacío NO es un error: retorna todas las opciones activas.
+'  - El gestor nunca devuelve entidades a la UI: convierte con OpcionRespuestaMapper.
+'  - Los CU extendidos (029, 030, 031) los invoca la pantalla; este CU no llama
+'    a su lógica contra el DAO, solo vuelve a buscar para actualizar la grilla.
+
+actor "Consultor" as actor
+boundary "PantallaGestionarOpcionesRespuestaUI" as UI <<boundary>>
+control "GestorOpciones" as gestorO <<gestor>>
+control "OpcionRespuestaMapper" as mapper <<mapper>>
+database "OpcionRespuestaDAOSQL" as opcionDAO <<DAO>>
+
+actor -> UI : 1. Selecciona del menú la opción "Opciones de Respuestas"
+activate UI
+UI -->> actor : 2. Presenta la pantalla en blanco con el criterio de búsqueda\n(Nombre de la opción de respuesta) y los botones Buscar / Nuevo / Salir
+
+loop Mientras el actor no presione Salir
+
+    alt 3. El actor presiona Buscar
+        actor -> UI : 3. Ingresa (o no) el Nombre y presiona Buscar
+
+        UI -> gestorO : buscar(nombre: String)
+        activate gestorO
+        gestorO -> gestorO : filtro = normalizar(nombre)
+
+        alt filtro vacío
+            gestorO -> opcionDAO : listarActivasConItems()
+            activate opcionDAO
+            opcionDAO -->> gestorO : List<OpcionRespuesta>
+            deactivate opcionDAO
+        else filtro con datos
+            gestorO -> opcionDAO : buscarActivasPorNombre(filtro)
+            activate opcionDAO
+            note right of opcionDAO : LIKE '%filtro%' (contiene),\nsolo activas, orden por nombre
+            opcionDAO -->> gestorO : List<OpcionRespuesta>
+            deactivate opcionDAO
+        end
+
+        gestorO -> mapper : mapToDTO(List<OpcionRespuesta>)
+        activate mapper
+        mapper -->> gestorO : List<OpcionRespuestaDTO>
+        deactivate mapper
+        gestorO -->> UI : List<OpcionRespuestaDTO>
+        deactivate gestorO
+
+        UI -->> actor : 4. Presenta la grilla con las opciones que coinciden\n(Nombre, Descripción)
+
+        opt 5. El actor selecciona una opción de respuesta de la grilla
+            actor -> UI : 5. Selecciona una opción de respuesta
+
+            alt 5.A El actor presiona el botón Modificar
+                actor -> UI : Presiona Modificar
+                note right of UI : << invoca al "CU030 - Modificar Opción de Respuesta"\ncon el id de la opción seleccionada >>
+
+                UI -> gestorO : buscar(nombre: String)
+                activate gestorO
+                ref over gestorO, opcionDAO : Misma búsqueda del paso 3\n(DAO + mapper)
+                gestorO -->> UI : List<OpcionRespuestaDTO>
+                deactivate gestorO
+                UI -->> actor : 5.A.2 Actualiza la grilla y continúa en el paso 3
+
+            else 5.B El actor presiona el botón Eliminar
+                actor -> UI : Presiona Eliminar
+                note right of UI : << invoca al "CU031 - Dar de Baja Opción de Respuesta"\ncon el id de la opción seleccionada >>
+
+                UI -> gestorO : buscar(nombre: String)
+                activate gestorO
+                ref over gestorO, opcionDAO : Misma búsqueda del paso 3\n(DAO + mapper)
+                gestorO -->> UI : List<OpcionRespuestaDTO>
+                deactivate gestorO
+                UI -->> actor : 5.B.2 Actualiza la grilla y continúa en el paso 3
+            end
+        end
+
+    else 3.A El actor presiona el botón Nuevo
+        actor -> UI : Presiona Nuevo
+        note right of UI : << invoca al "CU029 - Dar de alta Opción de Respuesta" >>
+
+        UI -> gestorO : buscar(nombre: String)
+        activate gestorO
+        ref over gestorO, opcionDAO : Misma búsqueda del paso 3\n(DAO + mapper)
+        gestorO -->> UI : List<OpcionRespuestaDTO>
+        deactivate gestorO
+        UI -->> actor : 3.A.2 Actualiza la grilla y continúa en el paso 3
+    end
+
+    break Observación: en cualquier flujo el actor presiona el botón Salir
+        actor -> UI : Presiona Salir
+        UI -->> actor : 6. Cierra la pantalla sin guardar cambios y el CU termina
+    end
+end
+
+deactivate UI
+@enduml
