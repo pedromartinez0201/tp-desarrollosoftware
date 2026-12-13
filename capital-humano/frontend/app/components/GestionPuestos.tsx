@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useGestionPuestos } from "../hooks/useGestionPuestos";
 import Button from "./Button";
+import ConfirmDeletePuestoDialog from "./ConfirmDeletePuestoDialog";
 import Feedback from "./Feedback";
 import ResultsTablePuestos from "./ResultsTablePuestos";
 import SearchFiltersPuestos from "./SearchFiltersPuestos";
@@ -62,8 +63,7 @@ export default function GestionPuestos() {
                   <Button
                     variant="danger"
                     disabled={g.seleccionado === null}
-                    // TODO: conectar con el flujo de CU011 (Dar de baja Puesto)
-                    onClick={() => {}}
+                    onClick={g.solicitarBaja}
                   >
                     Eliminar
                   </Button>
@@ -87,6 +87,13 @@ export default function GestionPuestos() {
           </footer>
         </section>
       </main>
+
+      <ConfirmDeletePuestoDialog
+        puesto={g.confirmandoBaja ? g.seleccionado : null}
+        eliminando={g.eliminando}
+        onConfirmar={g.confirmarBaja}
+        onCancelar={g.cancelarBaja}
+      />
     </div>
   );
 }

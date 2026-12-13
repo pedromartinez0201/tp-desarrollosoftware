@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { CONSULTOR_POR_DEFECTO } from "../config/navigation";
+import { useSession } from "../context/SessionContext";
 import { ApiError, buscarPreguntas, eliminarPregunta } from "../services/preguntasApi";
 import {
   CRITERIOS_VACIOS,
@@ -15,6 +17,7 @@ function textoDeError(error: unknown): string {
 }
 
 export function useGestionPreguntas() {
+  const { sesion } = useSession();
   const [criterios, setCriterios] = useState<CriteriosBusqueda>(CRITERIOS_VACIOS);
   // null = todavía no se buscó (vista "Búsqueda"); array = vista "Resultados de búsqueda"
   const [resultados, setResultados] = useState<PreguntaDTO[] | null>(null);
@@ -45,15 +48,15 @@ export function useGestionPreguntas() {
 
   const cambiarCriterio = useCallback(
     (campo: keyof CriteriosBusqueda, valor: string) => {
-        setCriterios((prev) => ({ ...prev, [campo]: valor }));
-        setMensaje((prev) => (prev?.tipo === "error" ? null : prev));
+      setCriterios((prev) => ({ ...prev, [campo]: valor }));
+      setMensaje((prev) => (prev?.tipo === "error" ? null : prev));
     },
-    [] 
+    []
   );
 
   const buscar = useCallback(async () => {
-    if(cargando) return;
-    if(!puedeBuscar) {
+    if (cargando) return;
+    if (!puedeBuscar) {
       setMensaje({
         tipo: "error",
         texto: "Debe ingresar al menos un dato para realizar la búsqueda.",
@@ -81,8 +84,9 @@ export function useGestionPreguntas() {
     if (!seleccionada || seleccionada.id == null) return;
     setEliminando(true);
     try {
-        await eliminarPregunta(seleccionada.id);
-        setConfirmandoBaja(false);
+      const usuarioActual = sesion?.nombre ?? CONSULTOR_POR_DEFECTO;
+      await eliminarPregunta(seleccionada.id, usuarioActual);
+      setConfirmandoBaja(false);
       setMensaje({
         tipo: "exito",
         texto: `Los datos de la pregunta ${seleccionada.nombre} han sido eliminados del sistema.`,
@@ -96,7 +100,7 @@ export function useGestionPreguntas() {
     } finally {
       setEliminando(false);
     }
-  }, [seleccionada, ejecutarBusqueda]);
+  }, [seleccionada, sesion, ejecutarBusqueda]);
 
   return {
     criterios,

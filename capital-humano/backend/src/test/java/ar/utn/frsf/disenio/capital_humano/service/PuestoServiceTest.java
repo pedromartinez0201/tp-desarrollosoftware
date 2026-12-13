@@ -14,10 +14,13 @@ import ar.utn.frsf.disenio.capital_humano.mapper.PuestoMapper;
 import ar.utn.frsf.disenio.capital_humano.model.Competencia;
 import ar.utn.frsf.disenio.capital_humano.model.Puesto;
 import ar.utn.frsf.disenio.capital_humano.model.PuestoCompetencia;
+import ar.utn.frsf.disenio.capital_humano.model.RegistroAuditoria;
 import ar.utn.frsf.disenio.capital_humano.repository.CompetenciaRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.EvaluacionRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.PreguntaRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.PuestoCompetenciaRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.PuestoRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.RegistroAuditoriaRepository;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -43,6 +46,12 @@ class PuestoServiceTest {
 
     @Mock
     private PreguntaRepository preguntaRepository;
+
+    @Mock
+    private EvaluacionRepository evaluacionRepository;
+
+    @Mock
+    private RegistroAuditoriaRepository registroAuditoriaRepository;
 
     @Mock
     private CuestionarioProperties parametros;
@@ -207,7 +216,75 @@ class PuestoServiceTest {
     }
 
     // =========================================================================
-    // 3. CU025 - COMPETENCIAS EVALUABLES DEL PUESTO
+    // 3. CU011 - DAR DE BAJA PUESTO O FUNCIÓN
+    // =========================================================================
+
+    @Test
+    @DisplayName("CU011: Realiza la baja lógica del puesto y guarda el registro de auditoría")
+    void darBaja_puestoSinEvaluaciones_marcaEliminadoYRegistraAuditoria() {
+        Puesto puesto = Puesto.builder()
+                .id(1L)
+                .codigo("P001")
+                .nombre("DESARROLLADOR JAVA SENIOR")
+                .empresa("TECH SOLUTIONS")
+                .eliminado(false)
+                .build();
+
+        when(puestoRepository.findByIdAndEliminadoFalse(1L)).thenReturn(Optional.of(puesto));
+        when(evaluacionRepository.existsByPuestoId(1L)).thenReturn(false);
+
+        puestoService.darBaja(1L, "admin_consultor");
+
+        assertTrue(puesto.isEliminado());
+        verify(puestoRepository).save(puesto);
+
+        ArgumentCaptor<RegistroAuditoria> auditoriaCaptor = ArgumentCaptor.forClass(RegistroAuditoria.class);
+        verify(registroAuditoriaRepository).save(auditoriaCaptor.capture());
+        RegistroAuditoria registro = auditoriaCaptor.getValue();
+        assertEquals("BAJA_LOGICA", registro.getAccion());
+        assertEquals("PUESTO", registro.getEntidad());
+        assertEquals(1L, registro.getEntidadId());
+        assertEquals("P001 - DESARROLLADOR JAVA SENIOR", registro.getDetalle());
+        assertEquals("admin_consultor", registro.getUsuario());
+        assertNotNull(registro.getFechaHora());
+    }
+
+    @Test
+    @DisplayName("CU011 (Flujo 2.A): Lanza ConflictoException y no elimina si el puesto tiene evaluaciones")
+    void darBaja_puestoEnUso_lanzaConflictoYNoElimina() {
+        Puesto puesto = Puesto.builder()
+                .id(1L)
+                .codigo("P001")
+                .nombre("DESARROLLADOR JAVA SENIOR")
+                .eliminado(false)
+                .build();
+
+        when(puestoRepository.findByIdAndEliminadoFalse(1L)).thenReturn(Optional.of(puesto));
+        when(evaluacionRepository.existsByPuestoId(1L)).thenReturn(true);
+
+        ConflictoException ex = assertThrows(
+                ConflictoException.class,
+                () -> puestoService.darBaja(1L, "admin_consultor"));
+
+        assertEquals(
+                "El puesto DESARROLLADOR JAVA SENIOR está siendo usado en la base de datos y no puede eliminarse",
+                ex.getMessage());
+        assertFalse(puesto.isEliminado());
+        verify(puestoRepository, never()).save(any());
+        verifyNoInteractions(registroAuditoriaRepository);
+    }
+
+    @Test
+    @DisplayName("CU011: Lanza RecursoNoEncontradoException si el puesto no existe o ya fue eliminado")
+    void darBaja_puestoInexistente_lanzaRecursoNoEncontrado() {
+        when(puestoRepository.findByIdAndEliminadoFalse(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNoEncontradoException.class, () -> puestoService.darBaja(99L, "admin"));
+        verifyNoInteractions(evaluacionRepository, registroAuditoriaRepository);
+    }
+
+    // =========================================================================
+    // 4. CU025 - COMPETENCIAS EVALUABLES DEL PUESTO
     // =========================================================================
 
     @Test

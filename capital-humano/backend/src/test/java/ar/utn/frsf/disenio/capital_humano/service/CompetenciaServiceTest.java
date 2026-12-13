@@ -11,10 +11,16 @@ import static org.mockito.Mockito.when;
 
 import ar.utn.frsf.disenio.capital_humano.dto.CompetenciaDTO;
 import ar.utn.frsf.disenio.capital_humano.exception.ConflictoException;
+import ar.utn.frsf.disenio.capital_humano.exception.RecursoNoEncontradoException;
 import ar.utn.frsf.disenio.capital_humano.exception.SolicitudInvalidaException;
 import ar.utn.frsf.disenio.capital_humano.model.Competencia;
+import ar.utn.frsf.disenio.capital_humano.model.RegistroAuditoria;
 import ar.utn.frsf.disenio.capital_humano.repository.CompetenciaRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.FactorRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.PuestoCompetenciaRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.RegistroAuditoriaRepository;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,12 +29,21 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/** Tests unitarios de CompetenciaService (CU013 - Dar de alta Competencia). */
+/** Tests unitarios de CompetenciaService (CU013 y CU015). */
 @ExtendWith(MockitoExtension.class)
 class CompetenciaServiceTest {
 
     @Mock
     private CompetenciaRepository competenciaRepository;
+
+    @Mock
+    private FactorRepository factorRepository;
+
+    @Mock
+    private PuestoCompetenciaRepository puestoCompetenciaRepository;
+
+    @Mock
+    private RegistroAuditoriaRepository registroAuditoriaRepository;
 
     @InjectMocks
     private CompetenciaService competenciaService;
@@ -112,5 +127,83 @@ class CompetenciaServiceTest {
                 .hasMessageContaining("código y/o nombre");
 
         verify(competenciaRepository, never()).save(any());
+    }
+
+    // =========================================================================
+    // CU015 - DAR DE BAJA COMPETENCIA
+    // =========================================================================
+
+    @Test
+    @DisplayName("CU015: realiza la baja lógica de la competencia y guarda el registro de auditoría")
+    void darBaja_competenciaSinUso_desactivaYRegistraAuditoria() {
+        Competencia competencia = new Competencia("COMP-001", "LEALTAD", "DESC");
+        competencia.setId(1L);
+
+        when(competenciaRepository.findByIdAndActivaTrue(1L)).thenReturn(Optional.of(competencia));
+        when(factorRepository.existsByCompetenciaIdAndActivoTrue(1L)).thenReturn(false);
+        when(puestoCompetenciaRepository.existsByCompetenciaIdAndPuestoEliminadoFalse(1L)).thenReturn(false);
+
+        competenciaService.darBaja(1L, "admin_consultor");
+
+        assertThat(competencia.getActiva()).isFalse();
+        verify(competenciaRepository).save(competencia);
+
+        ArgumentCaptor<RegistroAuditoria> auditoriaCaptor = ArgumentCaptor.forClass(RegistroAuditoria.class);
+        verify(registroAuditoriaRepository).save(auditoriaCaptor.capture());
+        RegistroAuditoria registro = auditoriaCaptor.getValue();
+        assertThat(registro.getAccion()).isEqualTo("BAJA_LOGICA");
+        assertThat(registro.getEntidad()).isEqualTo("COMPETENCIA");
+        assertThat(registro.getEntidadId()).isEqualTo(1L);
+        assertThat(registro.getDetalle()).isEqualTo("COMP-001 - LEALTAD");
+        assertThat(registro.getUsuario()).isEqualTo("admin_consultor");
+        assertThat(registro.getFechaHora()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("CU015 (Flujo 2.A): lanza ConflictoException si la competencia tiene factores activos asociados")
+    void darBaja_conFactoresActivos_lanzaConflicto() {
+        Competencia competencia = new Competencia("COMP-001", "LEALTAD", "DESC");
+        competencia.setId(1L);
+
+        when(competenciaRepository.findByIdAndActivaTrue(1L)).thenReturn(Optional.of(competencia));
+        when(factorRepository.existsByCompetenciaIdAndActivoTrue(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> competenciaService.darBaja(1L, "admin_consultor"))
+                .isInstanceOf(ConflictoException.class)
+                .hasMessage("La competencia LEALTAD está siendo usada en la base de datos y no puede eliminarse");
+
+        assertThat(competencia.getActiva()).isTrue();
+        verify(competenciaRepository, never()).save(any());
+        verifyNoInteractions(registroAuditoriaRepository);
+    }
+
+    @Test
+    @DisplayName("CU015 (Flujo 2.A): lanza ConflictoException si la competencia está asociada a un puesto activo")
+    void darBaja_asociadaAPuesto_lanzaConflicto() {
+        Competencia competencia = new Competencia("COMP-001", "LEALTAD", "DESC");
+        competencia.setId(1L);
+
+        when(competenciaRepository.findByIdAndActivaTrue(1L)).thenReturn(Optional.of(competencia));
+        when(factorRepository.existsByCompetenciaIdAndActivoTrue(1L)).thenReturn(false);
+        when(puestoCompetenciaRepository.existsByCompetenciaIdAndPuestoEliminadoFalse(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> competenciaService.darBaja(1L, "admin_consultor"))
+                .isInstanceOf(ConflictoException.class)
+                .hasMessage("La competencia LEALTAD está siendo usada en la base de datos y no puede eliminarse");
+
+        assertThat(competencia.getActiva()).isTrue();
+        verify(competenciaRepository, never()).save(any());
+        verifyNoInteractions(registroAuditoriaRepository);
+    }
+
+    @Test
+    @DisplayName("CU015: lanza RecursoNoEncontradoException si la competencia no existe o ya fue dada de baja")
+    void darBaja_competenciaInexistente_lanzaRecursoNoEncontrado() {
+        when(competenciaRepository.findByIdAndActivaTrue(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> competenciaService.darBaja(99L, "admin"))
+                .isInstanceOf(RecursoNoEncontradoException.class);
+
+        verifyNoInteractions(factorRepository, puestoCompetenciaRepository, registroAuditoriaRepository);
     }
 }

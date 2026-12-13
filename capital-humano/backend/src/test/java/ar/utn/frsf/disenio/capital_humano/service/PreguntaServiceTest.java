@@ -14,10 +14,12 @@ import ar.utn.frsf.disenio.capital_humano.model.Factor;
 import ar.utn.frsf.disenio.capital_humano.model.ItemOpcion;
 import ar.utn.frsf.disenio.capital_humano.model.OpcionRespuesta;
 import ar.utn.frsf.disenio.capital_humano.model.Pregunta;
+import ar.utn.frsf.disenio.capital_humano.model.RegistroAuditoria;
 import ar.utn.frsf.disenio.capital_humano.model.TipoPregunta;
 import ar.utn.frsf.disenio.capital_humano.repository.FactorRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.OpcionRespuestaRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.PreguntaRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.RegistroAuditoriaRepository;
 import ar.utn.frsf.disenio.capital_humano.service.strategy.EstrategiaEscala;
 import ar.utn.frsf.disenio.capital_humano.service.strategy.EstrategiaOpcionMultiple;
 import ar.utn.frsf.disenio.capital_humano.service.strategy.EstrategiaTipoPregunta;
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -46,6 +49,9 @@ class PreguntaServiceTest {
 
     @Mock
     private OpcionRespuestaRepository opcionRespuestaRepository;
+
+    @Mock
+    private RegistroAuditoriaRepository registroAuditoriaRepository;
 
     @Mock
     private Competencia competenciaMock;
@@ -67,6 +73,7 @@ class PreguntaServiceTest {
                 preguntaRepository,
                 factorRepository,
                 opcionRespuestaRepository,
+                registroAuditoriaRepository,
                 new PreguntaMapper(),
                 estrategias
         );
@@ -156,7 +163,7 @@ class PreguntaServiceTest {
                     "  escucha empática ",
                     "  ¿demuestra empatía al conversar? ",
                     "   ",
-                    null, // Infere VERDADERO_FALSO por tener 2 ítems
+                    null, // Infiere VERDADERO_FALSO por tener 2 ítems
                     new OpcionRespuestaDTO(10L, null, null, List.of(
                             new ItemOpcionDTO(101L, 1, "VERDADERO", 10.0),
                             new ItemOpcionDTO(102L, 2, "FALSO", 0.0)
@@ -460,7 +467,7 @@ class PreguntaServiceTest {
                     "  nombre nuevo ",
                     "  enunciado nuevo ",
                     " nueva desc ",
-                    null, // Infere ESCALA al tener 3 ítems
+                    null, // Infiere ESCALA al tener 3 ítems
                     new OpcionRespuestaDTO(20L, null, null, List.of(
                             new ItemOpcionDTO(201L, 1, "BAJO", 1.0),
                             new ItemOpcionDTO(202L, 2, "MEDIO", 4.0),
@@ -525,13 +532,36 @@ class PreguntaServiceTest {
     class DarBajaTests {
 
         @Test
-        void darBaja_preguntaExistente_invocaDeleteEnRepositorio() {
+        void darBaja_preguntaExistente_invocaDeleteYRegistraAuditoriaPorDefecto() {
             Pregunta existente = crearPreguntaExistente(12L, "BAJA", "¿Eliminar?", opcionVF);
             when(preguntaRepository.findById(12L)).thenReturn(Optional.of(existente));
 
             service.darBaja(12L);
 
             verify(preguntaRepository, times(1)).delete(existente);
+
+            ArgumentCaptor<RegistroAuditoria> captor = ArgumentCaptor.forClass(RegistroAuditoria.class);
+            verify(registroAuditoriaRepository, times(1)).save(captor.capture());
+
+            RegistroAuditoria registro = captor.getValue();
+            assertEquals("BAJA_LOGICA", registro.getAccion());
+            assertEquals("PREGUNTA", registro.getEntidad());
+            assertEquals(12L, registro.getEntidadId());
+            assertEquals("ESCUCHA ACTIVA - BAJA", registro.getDetalle());
+            assertEquals("Consultor", registro.getUsuario());
+            assertNotNull(registro.getFechaHora());
+        }
+
+        @Test
+        void darBaja_conUsuarioEspecifico_registraAuditoriaConUsuario() {
+            Pregunta existente = crearPreguntaExistente(12L, "BAJA", "¿Eliminar?", opcionVF);
+            when(preguntaRepository.findById(12L)).thenReturn(Optional.of(existente));
+
+            service.darBaja(12L, "  Pedro Martínez  ");
+
+            ArgumentCaptor<RegistroAuditoria> captor = ArgumentCaptor.forClass(RegistroAuditoria.class);
+            verify(registroAuditoriaRepository, times(1)).save(captor.capture());
+            assertEquals("Pedro Martínez", captor.getValue().getUsuario());
         }
 
         @Test
@@ -540,6 +570,7 @@ class PreguntaServiceTest {
 
             assertThrows(PreguntaNoEncontradaException.class, () -> service.darBaja(404L));
             verify(preguntaRepository, never()).delete(any());
+            verify(registroAuditoriaRepository, never()).save(any());
         }
     }
 

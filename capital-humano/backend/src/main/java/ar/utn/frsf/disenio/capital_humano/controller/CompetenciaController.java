@@ -40,6 +40,15 @@ public class CompetenciaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(creada);
     }
 
+    /** CU015 - Dar de baja Competencia. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> darBaja(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Usuario", required = false) String usuario) {
+        competenciaService.darBaja(id, usuario);
+        return ResponseEntity.noContent().build();
+    }
+
     /** Factores de una competencia: mecanismo de orden del CU017 y combo de factores del CU021. */
     @GetMapping("/{competenciaId}/factores")
     public List<FactorDTO> buscarFactoresPorCompetencia(@PathVariable Long competenciaId) {

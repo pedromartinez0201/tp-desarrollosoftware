@@ -3,10 +3,9 @@ package ar.utn.frsf.disenio.capital_humano.controller;
 import ar.utn.frsf.disenio.capital_humano.dto.PreguntaDTO;
 import ar.utn.frsf.disenio.capital_humano.service.PreguntaService;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.http.HttpStatus;
-
 
 @RestController
 @CrossOrigin(origins = "http://localhost:3000")
@@ -19,8 +18,7 @@ public class PreguntaController {
         this.preguntaService = preguntaService;
     }
 
-    //GET /api/preguntas?competencia=lealtad&factor=compro&nombre=logro
-
+    // GET /api/preguntas?competencia=lealtad&factor=compro&nombre=logro
     @GetMapping
     public List<PreguntaDTO> buscarPreguntasPorFiltros(
             @RequestParam(required = false) String competencia,
@@ -35,8 +33,10 @@ public class PreguntaController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> darBajaPregunta(@PathVariable Long id) {
-        preguntaService.darBaja(id);
+    public ResponseEntity<Void> darBajaPregunta(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Usuario", required = false) String usuario) {
+        preguntaService.darBaja(id, usuario);
         return ResponseEntity.noContent().build();
     }
 
@@ -54,4 +54,3 @@ public class PreguntaController {
         return ResponseEntity.ok(actualizada);
     }
 }
-

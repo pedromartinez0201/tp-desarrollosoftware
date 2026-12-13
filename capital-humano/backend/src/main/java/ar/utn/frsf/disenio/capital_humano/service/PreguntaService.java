@@ -12,11 +12,14 @@ import ar.utn.frsf.disenio.capital_humano.model.Factor;
 import ar.utn.frsf.disenio.capital_humano.model.ItemOpcion;
 import ar.utn.frsf.disenio.capital_humano.model.OpcionRespuesta;
 import ar.utn.frsf.disenio.capital_humano.model.Pregunta;
+import ar.utn.frsf.disenio.capital_humano.model.RegistroAuditoria;
 import ar.utn.frsf.disenio.capital_humano.model.TipoPregunta;
 import ar.utn.frsf.disenio.capital_humano.repository.FactorRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.OpcionRespuestaRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.PreguntaRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.RegistroAuditoriaRepository;
 import ar.utn.frsf.disenio.capital_humano.service.strategy.EstrategiaTipoPregunta;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -38,6 +41,7 @@ public class PreguntaService {
     private final PreguntaRepository preguntaRepository;
     private final FactorRepository factorRepository;
     private final OpcionRespuestaRepository opcionRespuestaRepository;
+    private final RegistroAuditoriaRepository registroAuditoriaRepository;
     private final PreguntaMapper preguntaMapper;
     private final List<EstrategiaTipoPregunta> estrategiasTipoPregunta;
 
@@ -45,11 +49,13 @@ public class PreguntaService {
             PreguntaRepository preguntaRepository,
             FactorRepository factorRepository,
             OpcionRespuestaRepository opcionRespuestaRepository,
+            RegistroAuditoriaRepository registroAuditoriaRepository,
             PreguntaMapper preguntaMapper,
             List<EstrategiaTipoPregunta> estrategiasTipoPregunta) {
         this.preguntaRepository = preguntaRepository;
         this.factorRepository = factorRepository;
         this.opcionRespuestaRepository = opcionRespuestaRepository;
+        this.registroAuditoriaRepository = registroAuditoriaRepository;
         this.preguntaMapper = preguntaMapper;
         this.estrategiasTipoPregunta = estrategiasTipoPregunta;
     }
@@ -318,9 +324,30 @@ public class PreguntaService {
     // Baja lógica (CU023): El DELETE se convierte en UPDATE eliminado = true por @SQLDelete
     @Transactional
     public void darBaja(Long id) {
+        darBaja(id, null);
+    }
+
+    @Transactional
+    public void darBaja(Long id, String usuario) {
         Pregunta pregunta = preguntaRepository.findById(id)
                 .orElseThrow(() -> new PreguntaNoEncontradaException(id));
+
+        Long preguntaId = pregunta.getId();
+        String detalle = pregunta.getFactor() != null
+                ? pregunta.getFactor().getNombre() + " - " + pregunta.getNombre()
+                : pregunta.getNombre();
+
         preguntaRepository.delete(pregunta);
+
+        String actor = (usuario == null || usuario.isBlank()) ? "Consultor" : usuario.trim();
+        registroAuditoriaRepository.save(RegistroAuditoria.builder()
+                .accion("BAJA_LOGICA")
+                .entidad("PREGUNTA")
+                .entidadId(preguntaId)
+                .detalle(detalle)
+                .usuario(actor)
+                .fechaHora(LocalDateTime.now())
+                .build());
     }
 
     private EstrategiaTipoPregunta resolverEstrategia(TipoPregunta tipoDto, OpcionRespuesta opcion) {

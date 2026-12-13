@@ -59,8 +59,18 @@ export async function buscarPreguntas(
   return res.json();
 }
 
-export async function eliminarPregunta(id: number): Promise<void> {
-  const res = await fetch(`${PREGUNTAS_URL}/${id}`, { method: "DELETE" });
+export async function eliminarPregunta(
+  id: number,
+  usuario?: string,
+): Promise<void> {
+  const headers: Record<string, string> = {};
+  if (usuario && usuario.trim()) {
+    headers["X-Usuario"] = usuario.trim();
+  }
+  const res = await fetch(`${PREGUNTAS_URL}/${id}`, {
+    method: "DELETE",
+    headers,
+  });
   if (!res.ok) throw await leerError(res);
 }
 
@@ -131,8 +141,8 @@ export async function obtenerPreguntaPorId(id: number): Promise<PreguntaDTO> {
 
 /** GestorPregunta.modificar(id, dto) */
 export async function modificarPregunta(
-    id: number,
-    dto: PreguntaDTO,
+  id: number,
+  dto: PreguntaDTO,
 ): Promise<PreguntaDTO> {
   const res = await fetch(`${PREGUNTAS_URL}/${id}`, {
     method: "PUT",

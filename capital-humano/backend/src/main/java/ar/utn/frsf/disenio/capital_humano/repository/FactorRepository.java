@@ -10,6 +10,9 @@ public interface FactorRepository extends JpaRepository<Factor, Long> {
 
     List<Factor> findByCompetenciaIdOrderByNombreAsc(Long competenciaId);
 
+    /** CU015 (Paso 2 / 2.A): verifica si la competencia tiene factores activos asociados. */
+    boolean existsByCompetenciaIdAndActivoTrue(Long competenciaId);
+
     /**
      * CU016 - Gestionar Factores (pasos 3 y 4).
      * Busca factores activos cuyo nombre y/o nombre de competencia contengan los filtros

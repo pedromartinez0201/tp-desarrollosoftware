@@ -65,3 +65,20 @@ export async function darAltaPuesto(dto: AltaPuestoDTO): Promise<PuestoDTO> {
   if (!res.ok) throw await leerError(res);
   return res.json();
 }
+
+/** GestorPuesto.darBaja(id, usuario) — CU011 paso 3 */
+export async function eliminarPuesto(
+  id: number,
+  usuario?: string,
+): Promise<void> {
+  const headers: Record<string, string> = {};
+  if (usuario && usuario.trim()) {
+    headers["X-Usuario"] = usuario.trim();
+  }
+
+  const res = await fetch(`${PUESTOS_URL}/${id}`, {
+    method: "DELETE",
+    headers,
+  });
+  if (!res.ok) throw await leerError(res);
+}
