@@ -20,6 +20,25 @@ export interface CrearCompetenciaPayload {
     descripcion: string;
 }
 
+async function leerError(response: Response, mensajePorDefecto: string): Promise<ApiError> {
+    let errorData: Record<string, unknown> | null = null;
+    try {
+        errorData = (await response.json()) as Record<string, unknown>;
+    } catch {
+        errorData = null;
+    }
+
+    const titulo =
+        (typeof errorData?.detail === "string" && errorData.detail) ||
+        mensajePorDefecto;
+
+    const detalles = Array.isArray(errorData?.detalles)
+        ? errorData.detalles.filter((d): d is string => typeof d === "string")
+        : [];
+
+    return new ApiError(titulo, response.status, detalles);
+}
+
 // CU013 - Dar de alta Competencia (paso 2: el actor presiona "Aceptar")
 export async function crearCompetencia(payload: CrearCompetenciaPayload): Promise<CompetenciaDTO> {
     const response = await fetch(`${API_BASE}/competencias`, {
@@ -30,22 +49,7 @@ export async function crearCompetencia(payload: CrearCompetenciaPayload): Promis
 
     if (!response.ok) {
         // 400 -> flujo 2.A (faltan datos) | 409 -> flujo 2.B (codigo y/o nombre existente)
-        let errorData: Record<string, unknown> | null = null;
-        try {
-            errorData = (await response.json()) as Record<string, unknown>;
-        } catch {
-            errorData = null;
-        }
-
-        const titulo =
-            (typeof errorData?.detail === "string" && errorData.detail) ||
-            "Error al registrar la competencia.";
-
-        const detalles = Array.isArray(errorData?.detalles)
-            ? errorData.detalles.filter((d): d is string => typeof d === "string")
-            : [];
-
-        throw new ApiError(titulo, response.status, detalles);
+        throw await leerError(response, "Error al registrar la competencia.");
     }
 
     return response.json();
@@ -71,4 +75,21 @@ export async function buscarCompetencias(nombre?: string): Promise<CompetenciaDT
     }
 
     return response.json();
+}
+
+// CU015 - Dar de baja Competencia (paso 3: baja lógica + auditoría)
+export async function eliminarCompetencia(id: number, usuario?: string): Promise<void> {
+    const headers: Record<string, string> = {};
+    if (usuario && usuario.trim()) {
+        headers["X-Usuario"] = usuario.trim();
+    }
+
+    const response = await fetch(`${API_BASE}/competencias/${id}`, {
+        method: "DELETE",
+        headers,
+    });
+
+    if (!response.ok) {
+        throw await leerError(response, "No se pudo eliminar la competencia.");
+    }
 }

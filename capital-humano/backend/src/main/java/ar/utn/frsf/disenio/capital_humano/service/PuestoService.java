@@ -10,11 +10,15 @@ import ar.utn.frsf.disenio.capital_humano.mapper.PuestoMapper;
 import ar.utn.frsf.disenio.capital_humano.model.Competencia;
 import ar.utn.frsf.disenio.capital_humano.model.Puesto;
 import ar.utn.frsf.disenio.capital_humano.model.PuestoCompetencia;
+import ar.utn.frsf.disenio.capital_humano.model.RegistroAuditoria;
 import ar.utn.frsf.disenio.capital_humano.repository.CompetenciaRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.EvaluacionRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.PreguntaRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.PuestoCompetenciaRepository;
 import ar.utn.frsf.disenio.capital_humano.repository.PuestoRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.RegistroAuditoriaRepository;
 import ar.utn.frsf.disenio.capital_humano.util.TextoUtil;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -38,6 +42,8 @@ public class PuestoService {
     private final PuestoCompetenciaRepository puestoCompetenciaRepository;
     private final CompetenciaRepository competenciaRepository;
     private final PreguntaRepository preguntaRepository;
+    private final EvaluacionRepository evaluacionRepository;
+    private final RegistroAuditoriaRepository registroAuditoriaRepository;
     private final CuestionarioProperties parametros;
     private final PuestoMapper puestoMapper;
 
@@ -152,6 +158,36 @@ public class PuestoService {
 
         Puesto guardado = puestoRepository.save(puesto);
         return puestoMapper.mapToDTO(guardado);
+    }
+
+    /**
+     * CU011 - Dar de baja un Puesto o función.
+     */
+    @Transactional
+    public void darBaja(Long id, String usuario) {
+        Puesto puesto = puestoRepository.findByIdAndEliminadoFalse(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el puesto con id " + id));
+
+        // Flujo alternativo 2.A: constata que no tenga evaluaciones asociadas
+        if (evaluacionRepository.existsByPuestoId(id)) {
+            throw new ConflictoException(
+                    "El puesto " + puesto.getNombre() + " está siendo usado en la base de datos y no puede eliminarse",
+                    List.of());
+        }
+
+        // Paso 3: baja lógica + registro de auditoría en la misma transacción
+        puesto.setEliminado(true);
+        puestoRepository.save(puesto);
+
+        String actor = (usuario == null || usuario.isBlank()) ? "Consultor" : usuario.trim();
+        registroAuditoriaRepository.save(RegistroAuditoria.builder()
+                .accion("BAJA_LOGICA")
+                .entidad("PUESTO")
+                .entidadId(puesto.getId())
+                .detalle(puesto.getCodigo() + " - " + puesto.getNombre())
+                .usuario(actor)
+                .fechaHora(LocalDateTime.now())
+                .build());
     }
 
     /**

@@ -165,9 +165,27 @@ export default function GrillaCompetenciasPuesto({
                       type="button"
                       disabled={deshabilitado}
                       onClick={() => onQuitar(item.competenciaId)}
-                      className="text-xs font-medium text-red-600 hover:text-red-800 disabled:text-slate-400"
+                      title="Quitar competencia"
+                      aria-label={`Quitar ${item.competenciaNombre}`}
+                      className="inline-flex items-center justify-center rounded-md p-1.5 text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent"
                     >
-                      Quitar
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.8}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                        <path d="M10 11v6" />
+                        <path d="M14 11v6" />
+                      </svg>
                     </button>
                   </td>
                 </tr>

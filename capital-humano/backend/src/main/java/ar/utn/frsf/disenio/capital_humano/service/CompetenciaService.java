@@ -2,9 +2,15 @@ package ar.utn.frsf.disenio.capital_humano.service;
 
 import ar.utn.frsf.disenio.capital_humano.dto.CompetenciaDTO;
 import ar.utn.frsf.disenio.capital_humano.exception.ConflictoException;
+import ar.utn.frsf.disenio.capital_humano.exception.RecursoNoEncontradoException;
 import ar.utn.frsf.disenio.capital_humano.exception.SolicitudInvalidaException;
 import ar.utn.frsf.disenio.capital_humano.model.Competencia;
+import ar.utn.frsf.disenio.capital_humano.model.RegistroAuditoria;
 import ar.utn.frsf.disenio.capital_humano.repository.CompetenciaRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.FactorRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.PuestoCompetenciaRepository;
+import ar.utn.frsf.disenio.capital_humano.repository.RegistroAuditoriaRepository;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -25,9 +31,19 @@ public class CompetenciaService {
 
     /** CompetenciaDAO del diseño. */
     private final CompetenciaRepository competenciaRepository;
+    private final FactorRepository factorRepository;
+    private final PuestoCompetenciaRepository puestoCompetenciaRepository;
+    private final RegistroAuditoriaRepository registroAuditoriaRepository;
 
-    public CompetenciaService(CompetenciaRepository competenciaRepository) {
+    public CompetenciaService(
+            CompetenciaRepository competenciaRepository,
+            FactorRepository factorRepository,
+            PuestoCompetenciaRepository puestoCompetenciaRepository,
+            RegistroAuditoriaRepository registroAuditoriaRepository) {
         this.competenciaRepository = competenciaRepository;
+        this.factorRepository = factorRepository;
+        this.puestoCompetenciaRepository = puestoCompetenciaRepository;
+        this.registroAuditoriaRepository = registroAuditoriaRepository;
     }
 
     /**
@@ -121,6 +137,40 @@ public class CompetenciaService {
         // Diagrama: convertirACompetenciaDTO(c). Con este DTO la pantalla muestra el mensaje
         // "La competencia Nombre se ha creado correctamente ¿Desea cargar otra?" (pasos 3 y 4).
         return aDTO(guardada);
+    }
+
+    /**
+     * CU015 - Dar de baja Competencia.
+     */
+    @Transactional
+    public void darBaja(Long id, String usuario) {
+        Competencia competencia = competenciaRepository.findByIdAndActivaTrue(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe la competencia con id " + id));
+
+        // Flujo alternativo 2.A: no debe tener factores asociados ni estar asociada a un puesto
+        boolean tieneFactores = factorRepository.existsByCompetenciaIdAndActivoTrue(id);
+        boolean asociadaAPuesto = puestoCompetenciaRepository.existsByCompetenciaIdAndPuestoEliminadoFalse(id);
+        if (tieneFactores || asociadaAPuesto) {
+            throw new ConflictoException(
+                    "La competencia " + competencia.getNombre()
+                            + " está siendo usada en la base de datos y no puede eliminarse",
+                    List.of());
+        }
+
+        // Paso 3: baja lógica + registro de auditoría
+        competencia.setActiva(false);
+        competenciaRepository.save(competencia);
+
+        String actor = (usuario == null || usuario.isBlank()) ? "Consultor" : usuario.trim();
+        registroAuditoriaRepository.save(RegistroAuditoria.builder()
+                .accion("BAJA_LOGICA")
+                .entidad("COMPETENCIA")
+                .entidadId(competencia.getId())
+                .detalle(competencia.getCodigo() + " - " + competencia.getNombre())
+                .usuario(actor)
+                .fechaHora(LocalDateTime.now())
+                .build());
     }
 
     /**

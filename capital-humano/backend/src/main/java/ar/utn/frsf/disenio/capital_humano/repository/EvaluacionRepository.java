@@ -1,8 +1,8 @@
 package ar.utn.frsf.disenio.capital_humano.repository;
 
 import ar.utn.frsf.disenio.capital_humano.model.Evaluacion;
-import java.util.Optional;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -29,4 +29,7 @@ public interface EvaluacionRepository extends JpaRepository<Evaluacion, Long> {
             ORDER BY e.fechaCreacion DESC
             """)
     List<Evaluacion> buscarPorPuesto(@Param("puestoId") Long puestoId);
+
+    /** CU011 (Paso 2 / 2.A): verifica si el puesto tiene evaluaciones asociadas. */
+    boolean existsByPuestoId(Long puestoId);
 }

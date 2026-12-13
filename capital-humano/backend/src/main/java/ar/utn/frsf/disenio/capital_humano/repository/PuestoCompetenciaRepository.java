@@ -17,4 +17,7 @@ public interface PuestoCompetenciaRepository extends JpaRepository<PuestoCompete
             ORDER BY c.nombre
             """)
     List<PuestoCompetencia> buscarPorPuesto(@Param("puestoId") Long puestoId);
+
+    /** CU015 (Paso 2 / 2.A): verifica si la competencia está asociada a algún puesto activo. */
+    boolean existsByCompetenciaIdAndPuestoEliminadoFalse(Long competenciaId);
 }
