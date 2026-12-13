@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, type ChangeEvent, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useModificarPregunta } from "../hooks/useModificarPregunta";
+import { useModificarPregunta, type CampoPregunta } from "../hooks/useModificarPregunta";
 import AvisoDialog from "./AvisoDialog";
 import Button from "./Button";
 import GrillaOpciones from "./GrillaOpciones";
 
-const INPUT_CLASE =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500";
+const INPUT_BASE =
+    "w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500";
+const BORDE_NORMAL = "border-slate-300 bg-white focus:border-slate-500";
+const BORDE_ERROR = "border-red-500 bg-red-50 focus:border-red-600";
+const INPUT_CLASE = `${INPUT_BASE} ${BORDE_NORMAL}`;
 
 interface ModificarPreguntaProps {
     id: number;
@@ -18,6 +21,11 @@ export default function ModificarPregunta({ id }: ModificarPreguntaProps) {
     const router = useRouter();
     const h = useModificarPregunta(id, () => router.push("/preguntas"));
     const nombreInputRef = useRef<HTMLInputElement>(null);
+
+    // Flujos 2.A / 2.B / 2.C: los campos con error se muestran con borde rojo
+    const tieneError = (campo: CampoPregunta) => h.camposConError.includes(campo);
+    const claseCampo = (campo: CampoPregunta) =>
+        `${INPUT_BASE} ${tieneError(campo) ? BORDE_ERROR : BORDE_NORMAL}`;
 
     // Flujo 2.C.2: enfocar el campo Nombre cuando la validación de duplicado falla
     useEffect(() => {
@@ -144,7 +152,8 @@ export default function ModificarPregunta({ id }: ModificarPreguntaProps) {
                                                 disabled={h.guardando}
                                                 placeholder="INGRESE EL NOMBRE DE LA PREGUNTA"
                                                 onChange={handleTextoMayusculas("nombre")}
-                                                className={INPUT_CLASE}
+                                                aria-invalid={tieneError("nombre")}
+                                                className={claseCampo("nombre")}
                                             />
                                         </div>
 
@@ -162,7 +171,8 @@ export default function ModificarPregunta({ id }: ModificarPreguntaProps) {
                                                 disabled={h.guardando}
                                                 placeholder="INGRESE EL ENUNCIADO DE LA PREGUNTA"
                                                 onChange={handleTextoMayusculas("enunciado")}
-                                                className={INPUT_CLASE}
+                                                aria-invalid={tieneError("enunciado")}
+                                                className={claseCampo("enunciado")}
                                             />
                                         </div>
 
@@ -180,7 +190,8 @@ export default function ModificarPregunta({ id }: ModificarPreguntaProps) {
                                                 disabled={h.guardando}
                                                 placeholder="INGRESE UNA DESCRIPCIÓN ADICIONAL"
                                                 onChange={handleTextoMayusculas("descripcion")}
-                                                className={INPUT_CLASE}
+                                                aria-invalid={tieneError("descripcion")}
+                                                className={claseCampo("descripcion")}
                                             />
                                         </div>
                                     </div>
@@ -201,7 +212,8 @@ export default function ModificarPregunta({ id }: ModificarPreguntaProps) {
                                                 onChange={(e) =>
                                                     h.seleccionarOpcionRespuesta(e.target.value)
                                                 }
-                                                className={INPUT_CLASE}
+                                                aria-invalid={tieneError("opcionRespuesta")}
+                                                className={claseCampo("opcionRespuesta")}
                                             >
                                                 <option value="">
                                                     Seleccione una opción de respuesta...
@@ -215,10 +227,19 @@ export default function ModificarPregunta({ id }: ModificarPreguntaProps) {
                                         </div>
 
                                         {h.items.length > 0 && (
-                                            <GrillaOpciones
-                                                items={h.items}
-                                                onCambiarPonderacion={h.cambiarPonderacion}
-                                            />
+                                            // Ponderaciones incompletas o que no suman 10: se marca la grilla en rojo
+                                            <div
+                                                className={
+                                                    tieneError("ponderaciones")
+                                                        ? "rounded-lg ring-2 ring-red-500"
+                                                        : ""
+                                                }
+                                            >
+                                                <GrillaOpciones
+                                                    items={h.items}
+                                                    onCambiarPonderacion={h.cambiarPonderacion}
+                                                />
+                                            </div>
                                         )}
                                     </div>
                                 </div>

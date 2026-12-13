@@ -18,6 +18,29 @@ interface FormularioAltaPuesto {
   empresa: string;
 }
 
+export type CampoPuesto = keyof FormularioAltaPuesto | "caracteristicas";
+
+// Flujos 2.A y 2.B: traduce los mensajes del backend a los campos que se marcan en rojo
+function camposDesdeAviso(aviso: AvisoAltaPuesto): CampoPuesto[] {
+  const campos = new Set<CampoPuesto>();
+  aviso.detalles.forEach((detalle) => {
+    const d = detalle.toLowerCase();
+    if (d.includes("código")) campos.add("codigo");
+    if (d.includes("nombre")) campos.add("nombre");
+    if (d.includes("descripción")) campos.add("descripcion");
+    if (d.includes("empresa")) campos.add("empresa");
+    if (d.includes("competencia") || d.includes("ponderación") || d.startsWith("fila")) {
+      campos.add("caracteristicas");
+    }
+  });
+  // 2.B: el código y/o nombre ya existen (si el backend no detalla cuál, se marcan los dos)
+  if (aviso.titulo.toLowerCase().includes("código y/o nombre") && campos.size === 0) {
+    campos.add("codigo");
+    campos.add("nombre");
+  }
+  return [...campos];
+}
+
 const FORMULARIO_VACIO: FormularioAltaPuesto = {
   codigo: "",
   nombre: "",
@@ -49,6 +72,13 @@ export function useAltaPuesto(onVolver: () => void) {
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<AvisoAltaPuesto | null>(null);
   const [puestoCreado, setPuestoCreado] = useState<string | null>(null);
+  // Campos que se marcan en rojo (flujos 2.A y 2.B)
+  const [camposConError, setCamposConError] = useState<CampoPuesto[]>([]);
+
+  // Al corregir un campo, deja de marcarse en rojo
+  const limpiarError = useCallback((...campos: CampoPuesto[]) => {
+    setCamposConError((prev) => prev.filter((c) => !campos.includes(c)));
+  }, []);
 
   // Paso 1: cargar catálogo de competencias activas
   const cargarCompetencias = useCallback(async () => {
@@ -83,8 +113,9 @@ export function useAltaPuesto(onVolver: () => void) {
     (campo: keyof FormularioAltaPuesto, valor: string) => {
       setForm((prev) => ({ ...prev, [campo]: valor.toUpperCase() }));
       setAviso(null);
+      limpiarError(campo);
     },
-    [],
+    [limpiarError],
   );
 
   const agregarCompetencia = useCallback(() => {
@@ -136,7 +167,9 @@ export function useAltaPuesto(onVolver: () => void) {
     ]);
     setCompetenciaSeleccionadaId("");
     setPonderacionInput("");
+    limpiarError("caracteristicas");
   }, [
+    limpiarError,
     caracteristicas,
     competenciaSeleccionadaId,
     competenciasCatalogo,
@@ -152,8 +185,9 @@ export function useAltaPuesto(onVolver: () => void) {
         ),
       );
       setAviso(null);
+      limpiarError("caracteristicas");
     },
-    [],
+    [limpiarError],
   );
 
   const quitarCompetencia = useCallback((competenciaId: number) => {
@@ -167,6 +201,7 @@ export function useAltaPuesto(onVolver: () => void) {
   const aceptar = useCallback(async () => {
     if (guardando) return;
     setAviso(null);
+    setCamposConError([]);
 
     setGuardando(true);
     try {
@@ -182,12 +217,12 @@ export function useAltaPuesto(onVolver: () => void) {
       });
       setPuestoCreado(creado.nombre);
     } catch (error) {
-      setAviso(
-        extraerAviso(
-          error,
-          "No se pudo registrar el puesto. Verifique los datos e intente nuevamente.",
-        ),
+      const avisoError = extraerAviso(
+        error,
+        "No se pudo registrar el puesto. Verifique los datos e intente nuevamente.",
       );
+      setAviso(avisoError);
+      setCamposConError(camposDesdeAviso(avisoError));
     } finally {
       setGuardando(false);
     }
@@ -197,6 +232,7 @@ export function useAltaPuesto(onVolver: () => void) {
   const confirmarCargarOtro = useCallback(() => {
     setPuestoCreado(null);
     setAviso(null);
+    setCamposConError([]);
     setForm(FORMULARIO_VACIO);
     setCompetenciaSeleccionadaId("");
     setPonderacionInput("");
@@ -219,6 +255,7 @@ export function useAltaPuesto(onVolver: () => void) {
     guardando,
     aviso,
     puestoCreado,
+    camposConError,
     setCompetenciaSeleccionadaId,
     setPonderacionInput,
     cambiarTexto,

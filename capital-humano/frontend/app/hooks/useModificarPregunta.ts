@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { camposDesdeAviso, type CampoPregunta } from './useAltaPregunta';
 import {
     ApiError,
     listarOpcionesActivas,
@@ -45,6 +46,9 @@ function extraerAviso(error: unknown, fallback: string): AvisoModificar {
     };
 }
 
+// Se reutiliza el mismo traductor de mensajes del alta (CU021) para marcar los campos en rojo
+export type { CampoPregunta };
+
 export function useModificarPregunta(id: number, onVolver: () => void) {
     const [form, setForm] = useState<FormularioModificar>(FORMULARIO_INICIAL);
     const [competenciaNombre, setCompetenciaNombre] = useState("");
@@ -62,6 +66,13 @@ export function useModificarPregunta(id: number, onVolver: () => void) {
     const [aviso, setAviso] = useState<AvisoModificar | null>(null);
     const [operacionExitosa, setOperacionExitosa] = useState(false);
     const [enfocarNombreTrigger, setEnfocarNombreTrigger] = useState(0);
+    // Campos que se marcan en rojo (flujos 2.A, 2.B y 2.C)
+    const [camposConError, setCamposConError] = useState<CampoPregunta[]>([]);
+
+    // Al corregir un campo, deja de marcarse en rojo
+    const limpiarError = useCallback((...campos: CampoPregunta[]) => {
+        setCamposConError((prev) => prev.filter((c) => !campos.includes(c)));
+    }, []);
 
     // Paso 1: cargar la pregunta a modificar y las opciones de respuesta activas
     useEffect(() => {
@@ -146,8 +157,9 @@ export function useModificarPregunta(id: number, onVolver: () => void) {
         (campo: "nombre" | "enunciado" | "descripcion", valor: string) => {
             setForm((prev) => ({ ...prev, [campo]: valor.toUpperCase() }));
             setAviso(null);
+            limpiarError(campo);
         },
-        [],
+        [limpiarError],
     );
 
     // Al cambiar opción de respuesta, arma la grilla (restaura ponderaciones si vuelve a la original)
@@ -155,6 +167,7 @@ export function useModificarPregunta(id: number, onVolver: () => void) {
         (opcionRespuestaId: string) => {
             setForm((prev) => ({ ...prev, opcionRespuestaId }));
             setAviso(null);
+            limpiarError("opcionRespuesta", "ponderaciones");
 
             const seleccionada = opciones.find(
                 (o) => o.id === Number(opcionRespuestaId),
@@ -182,7 +195,7 @@ export function useModificarPregunta(id: number, onVolver: () => void) {
                 }));
             setItems(ordenados);
         },
-        [opciones],
+        [opciones, limpiarError],
     );
 
     const cambiarPonderacion = useCallback(
@@ -192,14 +205,16 @@ export function useModificarPregunta(id: number, onVolver: () => void) {
                 prev.map((it) => (it.id === itemId ? { ...it, ponderacion } : it)),
             );
             setAviso(null);
+            limpiarError("ponderaciones");
         },
-        [],
+        [limpiarError],
     );
 
     // Paso 2 y 3: presiona Aceptar -> GestorPregunta.modificar(id, dto)
     const aceptar = useCallback(async () => {
         if (guardando || cargando) return;
         setAviso(null);
+        setCamposConError([]);
 
         const opcionSeleccionada = opciones.find(
             (o) => o.id === Number(form.opcionRespuestaId),
@@ -227,12 +242,12 @@ export function useModificarPregunta(id: number, onVolver: () => void) {
             await modificarPregunta(id, dto);
             setOperacionExitosa(true);
         } catch (error) {
-            setAviso(
-                extraerAviso(
-                    error,
-                    "No se pudo modificar la pregunta. Verifique los datos e intente nuevamente.",
-                ),
+            const avisoError = extraerAviso(
+                error,
+                "No se pudo modificar la pregunta. Verifique los datos e intente nuevamente.",
             );
+            setAviso(avisoError);
+            setCamposConError(camposDesdeAviso(avisoError));
             // Flujo 2.C.2: ante duplicado (HTTP 409), volver al punto 2 con foco en el campo Nombre
             if (error instanceof ApiError && error.status === 409) {
                 setEnfocarNombreTrigger((n) => n + 1);
@@ -262,6 +277,7 @@ export function useModificarPregunta(id: number, onVolver: () => void) {
         guardando,
         aviso,
         operacionExitosa,
+        camposConError,
         enfocarNombreTrigger,
         cambiarTexto,
         seleccionarOpcionRespuesta,

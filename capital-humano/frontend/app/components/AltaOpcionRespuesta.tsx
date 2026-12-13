@@ -6,12 +6,19 @@ import { useAltaOpcionRespuesta } from "../hooks/useAltaOpcionRespuesta";
 import Button from "./Button";
 import CargarOtroDialog from "./CargarOtroDialog";
 
-const INPUT_CLASE =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
+const INPUT_BASE =
+    "w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
+const BORDE_NORMAL = "border-slate-300 bg-white focus:border-slate-500";
+const BORDE_ERROR = "border-red-500 bg-red-50 focus:border-red-600";
 
 export default function AltaOpcionRespuesta() {
     const router = useRouter();
     const h = useAltaOpcionRespuesta();
+
+    // Flujos 2.A a 2.D: los campos con error se muestran con borde rojo
+    const tieneError = (campo: string) => h.camposConError.includes(campo);
+    const claseCampo = (campo: string) =>
+        `${INPUT_BASE} ${tieneError(campo) ? BORDE_ERROR : BORDE_NORMAL}`;
 
     const handleTextoMayusculas =
         (actualizar: (valor: string) => void) =>
@@ -78,7 +85,8 @@ export default function AltaOpcionRespuesta() {
                                         disabled={h.enviando}
                                         placeholder="INGRESE EL NOMBRE DE LA OPCIÓN DE RESPUESTA"
                                         onChange={handleTextoMayusculas(h.actualizarNombre)}
-                                        className={INPUT_CLASE}
+                                        aria-invalid={tieneError("nombre")}
+                                        className={claseCampo("nombre")}
                                     />
                                 </div>
 
@@ -96,7 +104,8 @@ export default function AltaOpcionRespuesta() {
                                         disabled={h.enviando}
                                         placeholder="INGRESE UNA DESCRIPCIÓN PARA LA OPCIÓN DE RESPUESTA"
                                         onChange={handleTextoMayusculas(h.actualizarDescripcion)}
-                                        className={INPUT_CLASE}
+                                        aria-invalid={tieneError("descripcion")}
+                                        className={claseCampo("descripcion")}
                                     />
                                 </div>
                             </div>
@@ -116,7 +125,11 @@ export default function AltaOpcionRespuesta() {
                                     </Button>
                                 </div>
 
-                                <div className="overflow-hidden rounded-lg border border-slate-200">
+                                <div
+                                    className={`overflow-hidden rounded-lg border ${
+                                        tieneError("lista") ? "border-red-500 ring-2 ring-red-500" : "border-slate-200"
+                                    }`}
+                                >
                                     <table className="min-w-full divide-y divide-slate-200 text-sm">
                                         <thead className="bg-slate-50 text-left text-xs font-medium uppercase text-slate-500">
                                         <tr>
@@ -149,7 +162,8 @@ export default function AltaOpcionRespuesta() {
                                                             onChange={(e) =>
                                                                 h.actualizarOrdenItem(item.tempId, e.target.value)
                                                             }
-                                                            className={INPUT_CLASE}
+                                                            aria-invalid={tieneError(`orden:${item.tempId}`)}
+                                                            className={claseCampo(`orden:${item.tempId}`)}
                                                         />
                                                     </td>
                                                     <td className="px-3 py-2">
@@ -162,7 +176,8 @@ export default function AltaOpcionRespuesta() {
                                                             onChange={handleTextoMayusculas((val) =>
                                                                 h.actualizarDescripcionItem(item.tempId, val)
                                                             )}
-                                                            className={INPUT_CLASE}
+                                                            aria-invalid={tieneError(`desc:${item.tempId}`)}
+                                                            className={claseCampo(`desc:${item.tempId}`)}
                                                         />
                                                     </td>
                                                     <td className="px-3 py-2 text-center">

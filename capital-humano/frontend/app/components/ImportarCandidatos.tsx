@@ -49,7 +49,12 @@ export default function ImportarCandidatos() {
 
       {!estadistica ? (
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+          {/* Sin archivo o con extensión inválida: el recuadro de selección se marca en rojo */}
+          <div
+            className={`rounded-lg border-2 border-dashed p-6 text-center ${
+              errorGeneral && !archivo ? "border-red-500 bg-red-50" : "border-slate-300 bg-slate-50"
+            }`}
+          >
             <label
               htmlFor="archivo-csv"
               className="block text-sm font-medium text-slate-700"

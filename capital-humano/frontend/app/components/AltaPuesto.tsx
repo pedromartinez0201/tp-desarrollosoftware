@@ -2,17 +2,24 @@
 
 import type { ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useAltaPuesto } from "../hooks/useAltaPuesto";
+import { useAltaPuesto, type CampoPuesto } from "../hooks/useAltaPuesto";
 import Button from "./Button";
 import CargarOtroDialog from "./CargarOtroDialog";
 import GrillaCompetenciasPuesto from "./GrillaCompetenciasPuesto";
 
-const INPUT_CLASE =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
+const INPUT_BASE =
+  "w-full rounded-lg border px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400";
+const BORDE_NORMAL = "border-slate-300 bg-white focus:border-slate-500";
+const BORDE_ERROR = "border-red-500 bg-red-50 focus:border-red-600";
 
 export default function AltaPuesto() {
   const router = useRouter();
   const h = useAltaPuesto(() => router.push("/puestos"));
+
+  // Flujos 2.A / 2.B: los campos con error se muestran con borde rojo
+  const tieneError = (campo: CampoPuesto) => h.camposConError.includes(campo);
+  const claseCampo = (campo: CampoPuesto) =>
+    `${INPUT_BASE} ${tieneError(campo) ? BORDE_ERROR : BORDE_NORMAL}`;
 
   // Mantiene el texto en MAYÚSCULAS conservando la posición del cursor
   const handleTextoMayusculas =
@@ -77,7 +84,8 @@ export default function AltaPuesto() {
                     disabled={h.guardando}
                     placeholder="EJ: P004"
                     onChange={handleTextoMayusculas("codigo")}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("codigo")}
+                    className={claseCampo("codigo")}
                   />
                 </div>
 
@@ -95,7 +103,8 @@ export default function AltaPuesto() {
                     disabled={h.guardando}
                     placeholder="EJ: DESARROLLADOR FULL STACK"
                     onChange={handleTextoMayusculas("nombre")}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("nombre")}
+                    className={claseCampo("nombre")}
                   />
                 </div>
 
@@ -113,7 +122,8 @@ export default function AltaPuesto() {
                     disabled={h.guardando}
                     placeholder="EJ: TECH SOLUTIONS"
                     onChange={handleTextoMayusculas("empresa")}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("empresa")}
+                    className={claseCampo("empresa")}
                   />
                 </div>
 
@@ -131,13 +141,21 @@ export default function AltaPuesto() {
                     disabled={h.guardando}
                     placeholder="INGRESE LA DESCRIPCIÓN DEL PUESTO"
                     onChange={handleTextoMayusculas("descripcion")}
-                    className={INPUT_CLASE}
+                    aria-invalid={tieneError("descripcion")}
+                    className={claseCampo("descripcion")}
                   />
                 </div>
               </div>
 
               {/* Columna derecha: características del puesto (competencias + ponderación) */}
-              <div>
+              {/* Características del puesto: si faltan o tienen errores, se marca el bloque en rojo */}
+              <div
+                className={
+                  tieneError("caracteristicas")
+                    ? "rounded-lg p-2 ring-2 ring-red-500"
+                    : ""
+                }
+              >
                 <GrillaCompetenciasPuesto
                   competenciasDisponibles={h.competenciasDisponibles}
                   competenciaSeleccionadaId={h.competenciaSeleccionadaId}

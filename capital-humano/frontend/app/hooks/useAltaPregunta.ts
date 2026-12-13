@@ -22,6 +22,48 @@ export interface AvisoAlta {
   detalles: string[];
 }
 
+export type CampoPregunta =
+  | "competencia"
+  | "factor"
+  | "nombre"
+  | "enunciado"
+  | "descripcion"
+  | "opcionRespuesta"
+  | "ponderaciones";
+
+// Flujos 2.A, 2.B y 2.C: traduce los mensajes del backend a los campos que se marcan en rojo
+export function camposDesdeAviso(aviso: AvisoAlta): CampoPregunta[] {
+  const campos = new Set<CampoPregunta>();
+  const titulo = aviso.titulo.toLowerCase();
+
+  aviso.detalles.forEach((detalle) => {
+    if (detalle.startsWith("Factor")) {
+      campos.add("competencia");
+      campos.add("factor");
+    } else if (detalle === "Competencia") {
+      campos.add("competencia");
+    } else if (detalle.startsWith("Nombre de Pregunta")) {
+      campos.add("nombre");
+    } else if (detalle === "Pregunta" || detalle.startsWith("Pregunta (")) {
+      campos.add("enunciado");
+    } else if (detalle.startsWith("Descripción")) {
+      campos.add("descripcion");
+    } else if (detalle.startsWith("Opción de Respuesta")) {
+      campos.add("opcionRespuesta");
+    } else if (detalle.startsWith("Ponderación")) {
+      campos.add("ponderaciones");
+    }
+  });
+
+  // 2.C: la pregunta ya existe (por nombre o por enunciado)
+  if (titulo.includes("con ese nombre")) campos.add("nombre");
+  if (titulo.includes("con ese enunciado")) campos.add("enunciado");
+  // Ponderaciones que no suman 10 o incompletas
+  if (titulo.includes("ponderaci")) campos.add("ponderaciones");
+
+  return [...campos];
+}
+
 interface FormularioAlta {
   competenciaId: string;
   factorId: string;
@@ -67,6 +109,13 @@ export function useAltaPregunta(onVolver: () => void) {
 
   const [aviso, setAviso] = useState<AvisoAlta | null>(null);
   const [preguntaCreada, setPreguntaCreada] = useState<string | null>(null);
+  // Campos que se marcan en rojo (flujos 2.A, 2.B y 2.C)
+  const [camposConError, setCamposConError] = useState<CampoPregunta[]>([]);
+
+  // Al corregir un campo, deja de marcarse en rojo
+  const limpiarError = useCallback((...campos: CampoPregunta[]) => {
+    setCamposConError((prev) => prev.filter((c) => !campos.includes(c)));
+  }, []);
 
   // Pasos 1 y 2: cargar competencias y opciones de respuesta activas (con sus ítems)
   const cargarCatalogos = useCallback(async () => {
@@ -99,6 +148,7 @@ export function useAltaPregunta(onVolver: () => void) {
     setForm((prev) => ({ ...prev, competenciaId, factorId: "" }));
     setFactores([]);
     setAviso(null);
+    limpiarError("competencia");
     if (!competenciaId) return;
 
     setCargandoFactores(true);
@@ -115,20 +165,22 @@ export function useAltaPregunta(onVolver: () => void) {
     } finally {
       setCargandoFactores(false);
     }
-  }, []);
+  }, [limpiarError]);
 
   const seleccionarFactor = useCallback((factorId: string) => {
     setForm((prev) => ({ ...prev, factorId }));
     setAviso(null);
-  }, []);
+    limpiarError("factor");
+  }, [limpiarError]);
 
   // Requerimiento especial: ingreso literal SIEMPRE en mayúsculas
   const cambiarTexto = useCallback(
     (campo: "nombre" | "enunciado" | "descripcion", valor: string) => {
       setForm((prev) => ({ ...prev, [campo]: valor.toUpperCase() }));
       setAviso(null);
+      limpiarError(campo);
     },
-    [],
+    [limpiarError],
   );
 
   // Opt 4.A: al elegir opción de respuesta, arma la grilla desde el catálogo ya cargado
@@ -136,6 +188,7 @@ export function useAltaPregunta(onVolver: () => void) {
     (opcionRespuestaId: string) => {
       setForm((prev) => ({ ...prev, opcionRespuestaId }));
       setAviso(null);
+      limpiarError("opcionRespuesta", "ponderaciones");
 
       const seleccionada = opciones.find(
         (o) => o.id === Number(opcionRespuestaId),
@@ -150,7 +203,7 @@ export function useAltaPregunta(onVolver: () => void) {
         .map((it) => ({ ...it, ponderacion: null }));
       setItems(ordenados);
     },
-    [opciones],
+    [opciones, limpiarError],
   );
 
   const cambiarPonderacion = useCallback(
@@ -160,8 +213,9 @@ export function useAltaPregunta(onVolver: () => void) {
         prev.map((it) => (it.id === itemId ? { ...it, ponderacion } : it)),
       );
       setAviso(null);
+      limpiarError("ponderaciones");
     },
-    [],
+    [limpiarError],
   );
 
   // Opt 1.A (CU033): Generar pregunta con IA
@@ -173,10 +227,12 @@ export function useAltaPregunta(onVolver: () => void) {
     if (!form.competenciaId) faltantes.push("Competencia");
     if (!form.factorId) faltantes.push("Factor");
     if (faltantes.length > 0) {
-      setAviso({
+      const avisoIA = {
         titulo: "Para generar con IA debe seleccionar previamente:",
         detalles: faltantes,
-      });
+      };
+      setAviso(avisoIA);
+      setCamposConError(camposDesdeAviso(avisoIA));
       return;
     }
 
@@ -229,6 +285,7 @@ export function useAltaPregunta(onVolver: () => void) {
   const aceptar = useCallback(async () => {
     if (guardando || generandoIA) return;
     setAviso(null);
+    setCamposConError([]);
 
     const opcionSeleccionada = opciones.find(
       (o) => o.id === Number(form.opcionRespuestaId),
@@ -256,12 +313,12 @@ export function useAltaPregunta(onVolver: () => void) {
       const creada = await darAltaPregunta(dto);
       setPreguntaCreada(creada.nombre);
     } catch (error) {
-      setAviso(
-        extraerAviso(
-          error,
-          "No se pudo registrar la pregunta. Verifique los datos e intente nuevamente.",
-        ),
+      const avisoError = extraerAviso(
+        error,
+        "No se pudo registrar la pregunta. Verifique los datos e intente nuevamente.",
       );
+      setAviso(avisoError);
+      setCamposConError(camposDesdeAviso(avisoError));
     } finally {
       setGuardando(false);
     }
@@ -271,6 +328,7 @@ export function useAltaPregunta(onVolver: () => void) {
   const confirmarCargarOtra = useCallback(() => {
     setPreguntaCreada(null);
     setAviso(null);
+    setCamposConError([]);
     setForm(FORMULARIO_VACIO);
     setFactores([]);
     setItems([]);
@@ -294,6 +352,7 @@ export function useAltaPregunta(onVolver: () => void) {
     generandoIA,
     aviso,
     preguntaCreada,
+    camposConError,
     seleccionarCompetencia,
     seleccionarFactor,
     cambiarTexto,
