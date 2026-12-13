@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAltaPregunta, type CampoPregunta } from "../hooks/useAltaPregunta";
 import Button from "./Button";
 import CargarOtroDialog from "./CargarOtroDialog";
+import GenerarPreguntaIADialog from "./GenerarPreguntaIADialog";
 import GrillaOpciones from "./GrillaOpciones";
 
 const INPUT_CLASE =
@@ -265,9 +266,9 @@ export default function AltaPregunta() {
             <Button
               type="button"
               variant="secondary"
-              disabled={h.guardando}
-              onClick={() => router.push("/preguntas/generar-ia")}
-              >
+              disabled={bloqueado || h.cargandoCatalogos}
+              onClick={h.abrirDialogoIA}
+            >
               Generar con IA
             </Button>
 
@@ -287,6 +288,19 @@ export default function AltaPregunta() {
           </footer>
         </form>
       </main>
+
+      {/* Opt 1.A: CU033 - Generar pregunta con IA */}
+      {h.dialogoIAAbierto && (
+        <GenerarPreguntaIADialog
+          competencias={h.competencias}
+          competenciaInicialId={h.form.competenciaId}
+          factorInicialId={h.form.factorId}
+          factoresIniciales={h.factores}
+          generando={h.generandoIA}
+          onGenerar={h.generarConIA}
+          onCancelar={h.cerrarDialogoIA}
+        />
+      )}
 
       {/* Pasos 6, 7 y 8: Cartel de confirmación tras crear la pregunta */}
       <CargarOtroDialog

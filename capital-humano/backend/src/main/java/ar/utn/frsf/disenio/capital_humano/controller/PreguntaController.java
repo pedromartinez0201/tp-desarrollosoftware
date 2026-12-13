@@ -1,5 +1,6 @@
 package ar.utn.frsf.disenio.capital_humano.controller;
 
+import ar.utn.frsf.disenio.capital_humano.dto.GenerarPreguntaIARequestDTO;
 import ar.utn.frsf.disenio.capital_humano.dto.PreguntaDTO;
 import ar.utn.frsf.disenio.capital_humano.service.PreguntaService;
 import java.util.List;
@@ -44,6 +45,12 @@ public class PreguntaController {
     public ResponseEntity<PreguntaDTO> darAltaPregunta(@RequestBody PreguntaDTO dto) {
         PreguntaDTO creada = preguntaService.darAlta(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(creada);
+    }
+
+    // CU033 (incluido desde CU021 1.A): devuelve una pregunta sugerida por la IA, sin registrarla
+    @PostMapping("/generar-ia")
+    public PreguntaDTO generarPreguntaConIA(@RequestBody GenerarPreguntaIARequestDTO dto) {
+        return preguntaService.generarPreguntaConIA(dto.competenciaId(), dto.factorId());
     }
 
     @PutMapping("/{id}")

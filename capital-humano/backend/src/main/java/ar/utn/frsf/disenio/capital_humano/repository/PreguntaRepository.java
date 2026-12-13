@@ -68,6 +68,10 @@ public interface PreguntaRepository extends JpaRepository<Pregunta, Long> {
                                            @Param("enunciado") String enunciado,
                                            @Param("id") Long id);
 
+    // ---- CU033 ----
+    /** Preguntas activas del factor: se le pasan a la IA para que no las repita. */
+    List<Pregunta> findByFactorIdOrderByNombreAsc(Long factorId);
+
     // ---- CU025 (9.A) ----
     /**
      * Ids de las competencias (entre las indicadas) que tienen al menos un factor con

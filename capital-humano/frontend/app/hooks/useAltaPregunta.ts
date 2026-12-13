@@ -106,6 +106,7 @@ export function useAltaPregunta(onVolver: () => void) {
   const [cargandoFactores, setCargandoFactores] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [generandoIA, setGenerandoIA] = useState(false);
+  const [dialogoIAAbierto, setDialogoIAAbierto] = useState(false);
 
   const [aviso, setAviso] = useState<AvisoAlta | null>(null);
   const [preguntaCreada, setPreguntaCreada] = useState<string | null>(null);
@@ -218,68 +219,70 @@ export function useAltaPregunta(onVolver: () => void) {
     [limpiarError],
   );
 
-  // Opt 1.A (CU033): Generar pregunta con IA
-  const generarConIA = useCallback(async () => {
-    if (generandoIA || guardando) return;
+  // Opt 1.A: "Generar con IA" -> abre la ventana del CU033
+  const abrirDialogoIA = useCallback(() => {
+    if (guardando) return;
     setAviso(null);
+    setDialogoIAAbierto(true);
+  }, [guardando]);
 
-    const faltantes: string[] = [];
-    if (!form.competenciaId) faltantes.push("Competencia");
-    if (!form.factorId) faltantes.push("Factor");
-    if (faltantes.length > 0) {
-      const avisoIA = {
-        titulo: "Para generar con IA debe seleccionar previamente:",
-        detalles: faltantes,
-      };
-      setAviso(avisoIA);
-      setCamposConError(camposDesdeAviso(avisoIA));
-      return;
-    }
+  const cerrarDialogoIA = useCallback(() => {
+    setDialogoIAAbierto(false);
+  }, []);
 
-    setGenerandoIA(true);
-    try {
-      const sugerida = await generarPreguntaConIA(
-        Number(form.competenciaId),
-        Number(form.factorId),
-      );
-      const opCatalogo = opciones.find(
-        (o) => o.id === sugerida.opcionRespuesta?.id,
-      );
+  // CU033 pasos 3 a 5: pide la pregunta a la IA, carga los datos en el alta y vuelve al paso 2.
+  // Si falla, relanza el error para que la ventana muestre el mensaje que corresponda (2.A o 4.A).
+  const generarConIA = useCallback(
+    async (
+      competenciaId: string,
+      factorId: string,
+      factoresDeCompetencia: FactorDTO[],
+    ) => {
+      setGenerandoIA(true);
+      try {
+        const sugerida = await generarPreguntaConIA(
+          Number(competenciaId),
+          Number(factorId),
+        );
+        const opCatalogo = opciones.find(
+          (o) => o.id === sugerida.opcionRespuesta?.id,
+        );
 
-      setForm((prev) => ({
-        ...prev,
-        nombre: (sugerida.nombre ?? "").toUpperCase(),
-        enunciado: (sugerida.enunciado ?? "").toUpperCase(),
-        descripcion: (sugerida.descripcion ?? "").toUpperCase(),
-        opcionRespuestaId: opCatalogo ? String(opCatalogo.id) : "",
-      }));
+        setFactores(factoresDeCompetencia);
+        setForm({
+          competenciaId,
+          factorId,
+          nombre: (sugerida.nombre ?? "").toUpperCase(),
+          enunciado: (sugerida.enunciado ?? "").toUpperCase(),
+          descripcion: (sugerida.descripcion ?? "").toUpperCase(),
+          opcionRespuestaId: opCatalogo ? String(opCatalogo.id) : "",
+        });
 
-      if (opCatalogo) {
-        const itemsSugeridos = sugerida.opcionRespuesta?.items ?? [];
-        const combinados = [...opCatalogo.items]
-          .sort((a, b) => a.orden - b.orden)
-          .map((it) => {
-            const match = itemsSugeridos.find((x) => x.id === it.id);
-            return {
-              ...it,
-              ponderacion: match?.ponderacion ?? null,
-            };
-          });
-        setItems(combinados);
-      } else {
-        setItems([]);
+        if (opCatalogo) {
+          const itemsSugeridos = sugerida.opcionRespuesta?.items ?? [];
+          const combinados = [...opCatalogo.items]
+            .sort((a, b) => a.orden - b.orden)
+            .map((it) => {
+              const match = itemsSugeridos.find((x) => x.id === it.id);
+              return {
+                ...it,
+                ponderacion: match?.ponderacion ?? null,
+              };
+            });
+          setItems(combinados);
+        } else {
+          setItems([]);
+        }
+
+        setAviso(null);
+        setCamposConError([]);
+        setDialogoIAAbierto(false);
+      } finally {
+        setGenerandoIA(false);
       }
-    } catch (error) {
-      setAviso(
-        extraerAviso(
-          error,
-          "No se pudo generar la pregunta con IA. Intente nuevamente.",
-        ),
-      );
-    } finally {
-      setGenerandoIA(false);
-    }
-  }, [form.competenciaId, form.factorId, generandoIA, guardando, opciones]);
+    },
+    [opciones],
+  );
 
   // Paso 5: presiona Aceptar -> GestorPregunta.darAlta(dto)
   const aceptar = useCallback(async () => {
@@ -350,6 +353,7 @@ export function useAltaPregunta(onVolver: () => void) {
     cargandoFactores,
     guardando,
     generandoIA,
+    dialogoIAAbierto,
     aviso,
     preguntaCreada,
     camposConError,
@@ -358,6 +362,8 @@ export function useAltaPregunta(onVolver: () => void) {
     cambiarTexto,
     seleccionarOpcionRespuesta,
     cambiarPonderacion,
+    abrirDialogoIA,
+    cerrarDialogoIA,
     generarConIA,
     aceptar,
     confirmarCargarOtra,
