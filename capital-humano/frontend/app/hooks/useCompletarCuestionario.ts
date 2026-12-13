@@ -13,8 +13,8 @@ import type { BloqueCuestionarioDTO, CuestionarioDTO } from "../types/cuestionar
 
 export type PasoCU026 = "CARGANDO" | "INSTRUCCIONES" | "WIZARD";
 
-/** Avisos modales: 1.A (incompleto), 1.B (sin contestar) y paso 8 (completo). */
-export type AvisoCU026 = "INCOMPLETO" | "SIN_CONTESTAR" | "COMPLETO";
+/** Avisos modales: 1.A (incompleto por tiempo), accesos máximos superados, 1.B (sin contestar) y paso 8 (completo). */
+export type AvisoCU026 = "INCOMPLETO" | "ACCESOS" | "SIN_CONTESTAR" | "COMPLETO";
 
 export function useCompletarCuestionario(cuestionarioId: number) {
   const [paso, setPaso] = useState<PasoCU026>("CARGANDO");
@@ -69,7 +69,10 @@ export function useCompletarCuestionario(cuestionarioId: number) {
         setCuestionario(consultado);
 
         switch (consultado.estado) {
-          case "INCOMPLETO": // 1.A
+          case "INCOMPLETO": // 1.A (tiempo para completar) o cantidad máxima de accesos superada
+            setAviso(consultado.accesosExcedidos ? "ACCESOS" : "INCOMPLETO");
+            emitirAlertaSonora();
+            break;
           case "SIN_CONTESTAR": // 1.B
             setAviso(consultado.estado);
             emitirAlertaSonora();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { type AvisoCU026, useCompletarCuestionario } from "../hooks/useCompletarCuestionario";
 import Button from "./Button";
 import EstadoCuestionarioDialog from "./EstadoCuestionarioDialog";
@@ -8,7 +8,7 @@ import Feedback from "./Feedback";
 import PreguntasBloque from "./PreguntasBloque";
 
 // Textos de los wireframes 026.1A, 026.1B y 026.8; los colores del estado siguen la paleta de Feedback.
-// En 1.A, 1.B y 8 el CU finaliza: un único Aceptar vuelve al listado de cuestionarios del candidato.
+// En 1.A, 1.B, accesos superados y 8 el CU finaliza: un único Aceptar cierra la sesión del candidato.
 const AVISOS: Record<AvisoCU026, { titulo: string; resaltar: string; mensaje: ReactNode; estado: string; claseEstado: string }> = {
   INCOMPLETO: {
     titulo: "Su cuestionario ha finalizado por exceder el tiempo límite",
@@ -18,6 +18,13 @@ const AVISOS: Record<AvisoCU026, { titulo: string; resaltar: string; mensaje: Re
         El tiempo máximo para completar el <strong>cuestionario</strong> ha sido <strong>excedido</strong>.
       </>
     ),
+    estado: "Incompleto",
+    claseEstado: "text-red-600",
+  },
+  ACCESOS: {
+    titulo: "Su cuestionario ha finalizado por superar la cantidad máxima de accesos",
+    resaltar: "superar la cantidad máxima de accesos",
+    mensaje: "Se ha superado la cantidad máxima de accesos permitida para el cuestionario.",
     estado: "Incompleto",
     claseEstado: "text-red-600",
   },
@@ -39,13 +46,14 @@ const AVISOS: Record<AvisoCU026, { titulo: string; resaltar: string; mensaje: Re
 
 interface CompletarCuestionarioProps {
   cuestionarioId: number;
-  /** Aceptar, Cancelar y Salir terminan el CU y vuelven al listado de cuestionarios pendientes. */
+  /** Aceptar, Cancelar y Salir terminan el CU. */
   onSalir: () => void;
 }
 
 export default function CompletarCuestionario({ cuestionarioId, onSalir }: CompletarCuestionarioProps) {
   const cu = useCompletarCuestionario(cuestionarioId);
   const alertaRef = useRef<HTMLDivElement>(null);
+  const aceptarInstruccionesRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (cu.errorMsg) {
@@ -59,6 +67,19 @@ export default function CompletarCuestionario({ cuestionarioId, onSalir }: Compl
       document.getElementById(`respuesta-${cu.preguntaAEnfocar.preguntaId}`)?.focus();
     }
   }, [cu.preguntaAEnfocar]);
+
+  // Paso 1: en Instrucciones el foco queda en Aceptar, así <Enter> equivale al click
+  useEffect(() => {
+    if (cu.paso === "INSTRUCCIONES") aceptarInstruccionesRef.current?.focus();
+  }, [cu.paso]);
+
+  // Paso 5: <Enter> sobre una respuesta equivale a Siguiente / Finalizar (los botones ya responden a <Enter>)
+  function alPresionarEnWizard(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Enter" || e.defaultPrevented || cu.cargando) return;
+    if (!(e.target instanceof HTMLSelectElement)) return;
+    e.preventDefault();
+    void cu.avanzar();
+  }
 
   const aviso = cu.aviso ? AVISOS[cu.aviso] : null;
   const salir = onSalir;
@@ -86,7 +107,7 @@ export default function CompletarCuestionario({ cuestionarioId, onSalir }: Compl
         <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-6 py-4">
             <h2 className="text-center text-lg font-medium text-slate-900">
-              Cuestionario {cu.cuestionario?.nombrePuesto ?? ""}
+              Cuestionario {cu.cuestionario?.nombrePuesto.toUpperCase() ?? ""}
             </h2>
           </div>
 
@@ -111,13 +132,15 @@ export default function CompletarCuestionario({ cuestionarioId, onSalir }: Compl
 
             {/* Pasos 4-5 - wireframes 026.4, 026.5 y 026.6A */}
             {cu.paso === "WIZARD" && cu.bloque && (
-              <PreguntasBloque
-                preguntas={cu.bloque.preguntas}
-                respuestas={cu.respuestas}
-                sinResponder={cu.sinResponder}
-                deshabilitado={cu.cargando}
-                onResponder={cu.responder}
-              />
+              <div onKeyDown={alPresionarEnWizard}>
+                <PreguntasBloque
+                  preguntas={cu.bloque.preguntas}
+                  respuestas={cu.respuestas}
+                  sinResponder={cu.sinResponder}
+                  deshabilitado={cu.cargando}
+                  onResponder={cu.responder}
+                />
+              </div>
             )}
           </div>
 
@@ -130,7 +153,7 @@ export default function CompletarCuestionario({ cuestionarioId, onSalir }: Compl
 
             {cu.paso === "INSTRUCCIONES" && (
               <div className="flex w-full justify-center gap-3">
-                <Button disabled={cu.cargando} onClick={cu.aceptarInstrucciones}>
+                <Button ref={aceptarInstruccionesRef} disabled={cu.cargando} onClick={cu.aceptarInstrucciones}>
                   Aceptar
                 </Button>
                 {/* 2.A: el CU termina */}
